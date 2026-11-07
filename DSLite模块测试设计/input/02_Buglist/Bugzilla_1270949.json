@@ -1,0 +1,183 @@
+{
+  "id": "1270949",
+  "url": "https://bugzilla.tp-link.com/show_bug.cgi?id=1270949",
+  "fields": {
+    "Summary": "样机vdsl接入，在vdsl接入下新建dslite wan，wan拨号成功后，新建adsl dslite拨号和再在ewan连接下新建一条dslite wan，ewan未接入，该wan连接不需要拨上号，手动切换default gateway为某条wan再切换成auto，这时候在lanPC nslookup域名，样机回复dns refused，不会转发该dns请求",
+    "Reported": "2026-05-13 18:37 CST by 尹业凤",
+    "Modified": "2026-07-03 14:51 CST",
+    "Classification": "SPT_xDSL",
+    "Platform": "【BCM63146B0PKFEBG+2*BCM6715+SI32282+DCX81+RTL8221】",
+    "Product": "VX800v(DE) 1.0_Phase 6",
+    "Module": "DNS",
+    "Version": "SW:800.0.18（0.18.0 3.2.2 v603c.0 Build 260427 Rel.42025n）",
+    "Hardware": "---",
+    "OS": "---",
+    "测试用例": "无",
+    "用例ID": "",
+    "Keywords": "",
+    "Push to": "0 Platform(s) 0 Products(s)",
+    "Inherit from": "",
+    "Relation from": "",
+    "TM关联项目": "---",
+    "Bug原因分类": "",
+    "Importance": "critical",
+    "Bug的类别": "Function",
+    "申请表编号": "",
+    "出现频率": "必然",
+    "偶然概率": "",
+    "能否恢复": "---",
+    "恢复条件": "",
+    "测试拓扑": "",
+    "陪测设备": "",
+    "重现步骤": "1.样机vdsl接入，在vdsl接入下新建dslite wan，wan拨号成功后\n2.新建adsl dslite拨号和再在ewan连接下新建一条dslite wan，ewan未接入，该wan连接不需要拨上号\n3.手动切换default gateway为某条wan再切换成auto\n4.这时候在lanPC nslookup域名，样机回复dns refused，不会转发该dns请求",
+    "测试结果": "样机回复dns refused，不会转发该dns请求，wan 口抓包没有dns报文发出",
+    "期望结果": "能够正常转发dns请求",
+    "问题产品": "",
+    "对比测试": "",
+    "问题分析": "请研发同事分析解决",
+    "影响评估": "影响该场景下dns解析",
+    "研发部解决意见": "",
+    "测试部解决意见": "",
+    "产品部解决意见": "",
+    "Product User Must Reply": "0",
+    "技术支持意见": "",
+    "TSE User Must Reply": "0",
+    "功能的类别": "---",
+    "影响的应用": "---",
+    "易用性类别": "---",
+    "发生的环境": "---",
+    "影响的程度": "---",
+    "相对的劣势": "---",
+    "市场接受度": "---",
+    "影响的区域": "---",
+    "Bug产生责任人": "other@tp-link.com.hk",
+    "Bug Cause": "边界场景遗漏",
+    "是否是低级Bug": "否",
+    "低级Bug大类": "---",
+    "低级Bug子类": "---",
+    "低级Bug根因": "",
+    "低级Bug影响": "---",
+    "是否是外部Bug": "---",
+    "外部Bug来源": "---",
+    "工厂新机类型": "---",
+    "返工工时": "",
+    "返工损失": "",
+    "外部Bug大类": "---",
+    "外部Bug子类": "---",
+    "测试逃逸Bug": "---",
+    "测试低级逃逸Bug": "---",
+    "逃逸分析与改善": "",
+    "Bug逃逸责任人": "",
+    "测试组别": "---",
+    "计入重点": "---",
+    "计入重点时间": "",
+    "Status": "VERIFIED",
+    "Resolution": "FIXED",
+    "Fixed Version": "",
+    "研发目标解决时间": "2026-08-31",
+    "Priority": "P2",
+    "Bug Sort": "定制引入",
+    "Assigned To": "liaojianing@tp-link.com.hk",
+    "CC List": "chenbojie@tp-link.com.hk\nchizhenglin@tp-link.com.hk\ndingcheng@tp-link.com.hk\nhuanglonggen@tp-link.com.hk\nhuangxudong@tp-link.com.hk\njiangxingtai@tp-link.com.hk\nliangwenying@tp-link.com.hk\nliaojianing@tp-link.com.hk\nliuqianhao@tp-link.com.hk\nlizhenghan@tp-link.com.hk\nmaihaifeng@tp-link.com.hk\nmiaojie@tp-link.com.hk\nshiweizhao@tp-link.com.hk\ntangming@tp-link.com.hk\ntangshuwei@tp-link.com.hk\nwangbiao@tp-link.com.hk\nwangchuxuan@tp-link.com.hk\nwenaiping@tp-link.com.hk\nxieqiguang@tp-link.com.hk\nyangdailin@tp-link.com.hk\nyinyefeng@tp-link.com.hk\nyuanjianxiang@tp-link.com.hk\nzengdewei@tp-link.com.hk\nzhangqiang4@tp-link.com.hk\nzhangzhuoran@tp-link.com.hk"
+  },
+  "missing_required": [],
+  "comments": [
+    {
+      "id": "c14",
+      "author": "文爱萍",
+      "date": "2026-07-03 14:51:56 +0800",
+      "text": "【确认情况】\n1、样机vdsl接入，在vdsl接入下新建dslite wan，wan拨号成功后，新建adsl dslite拨号和再在ewan连接下新建一条dslite wan，ewan未接入，该wan连接不需要拨上号，手动切换default gateway为某条wan再切换成auto，这时候在lanPC nslookup域名能成功；\n2、样机EWAN接入，在EWAN接入下新建dslite wan，wan拨号成功后，新建vdsl dslite拨号和再在sfp连接下新建一条dslite wan，ewan未接入，该wan连接不需要拨上号，手动切换default gateway为某条wan再切换成auto，这时候在lanPC nslookup域名能成功；\n【确认版本】\n0.64.0 3.2.2 v603c.0 Build 260702 Rel.46795n_Bet\n【补充说明】"
+    },
+    {
+      "id": "c13",
+      "author": "丁铖",
+      "date": "2026-06-30 11:43:44 +0800",
+      "text": "请测试同事确认"
+    },
+    {
+      "id": "c12",
+      "author": "张强",
+      "date": "2026-06-30 11:03:11 +0800",
+      "text": "【修复情况】已修复\n\n【问题根源】\n在phase6阶段适配的IPv6优化拨号逻辑(http://rdgerrit.tp-link.com/c/access/bba/bba_3_0_platform/+/182331)，在创建多条wan连接时，旧的wan连接并不会释放Ipv6地址，导致DNS_RELAY_FWD中的AAAA类节点并未将X_TP_CurrDNS6Server等节点清空，后续wan连接重新切换回来时，DNS_RELAY_FWD节点并未发生变化，因此无法写入到resolv.conf。手动修改DNS_RELAY_FWD中的X_TP_CurrDNS6Server并不会生效，因为对应的wan连接不需要重新拨号，所以无法更新对应的X_TP_CurrDNS6Server\n\n【修复方案】\n对于适配了IPv6优化逻辑的机型，在更新resolv.conf中的ipv6 dns server信息时，去除节点X_TP_CurrDNS6Server是否变化的判断，因为在原有逻辑中，已经增加了删除旧节点的dns server流程，避免重复\n\n【SVN版本】\nhttp://rdgerrit.tp-link.com/c/access/bba/bba_3_0_platform/+/273504\n\n【自测情况】\n使用VX800v自测\n1.修改前，VX800v创建拨号成功的ewan dslite连接，resolv.conf内容正常；再创建一个拨不上的dsl dslite，resolv.conf中的信息被删除，且无法恢复\n2.修改后，重复步骤1，resolv.conf的内容可以恢复，创建双栈拨号，同样表现正常，符合预期\n3.删除dslite拨号或者双栈拨号，resolv.conf还是存在ipv6 dns server，表现符合之前的设计"
+    },
+    {
+      "id": "c11",
+      "author": "文爱萍",
+      "date": "2026-06-25 11:49:10 +0800",
+      "text": "Created attachment 430041\nlog"
+    },
+    {
+      "id": "c10",
+      "author": "文爱萍",
+      "date": "2026-06-25 11:48:44 +0800",
+      "text": "【确认情况】\n未修复\n样机vdsl接入，在vdsl接入下新建dslite wan，wan拨号成功后，新建adsl dslite拨号和再在ewan连接下新建一条dslite wan，ewan未接入，该wan连接不需要拨上号，手动切换default gateway为某条wan再切换成auto，这时候在lanPC nslookup域名，样机回复dns refused，不会转发该dns请求\n【确认版本】\n0.64.0 3.2.2 v603c.0 Build 260623 Rel.9862n_Beta\n【补充说明】"
+    },
+    {
+      "id": "c9",
+      "author": "丁铖",
+      "date": "2026-06-18 18:53:20 +0800",
+      "text": "请测试同事确认"
+    },
+    {
+      "id": "c8",
+      "author": "张强",
+      "date": "2026-06-18 17:01:19 +0800",
+      "text": "已确认，dslite拨号过程中会出现断开的情况(aftr获取不到)，为环境问题"
+    },
+    {
+      "id": "c7",
+      "author": "文爱萍",
+      "date": "2026-06-17 17:03:40 +0800",
+      "text": "【确认情况】\n1、样机接入VDSL，新建VLAN 7 PPPOE DSlite拨号，拨号成功后，新建一条adsl和EWAN的PPPOE DSlite wan连接，手动切换default gateway为某条wan再切换成auto，这时候在lanPC nslookup域名，样机回复dns refused，不会转发该dns请求\n【确认版本】\n0.20.0 3.2.2 v603c.0 Build 260608 Rel.49747n_Beta\n【补充说明】"
+    },
+    {
+      "id": "c6",
+      "author": "丁铖",
+      "date": "2026-06-01 16:12:16 +0800",
+      "text": "请测试同事确认"
+    },
+    {
+      "id": "c5",
+      "author": "黎正晗",
+      "date": "2026-06-01 11:47:35 +0800",
+      "text": " 请确认"
+    },
+    {
+      "id": "c4",
+      "author": "黎正晗",
+      "date": "2026-05-27 14:05:24 +0800",
+      "text": "【修复情况】\n  已修复\n【问题根源】\n  适配公网DNS功能引入，功能对于当前所有DNS都无法探测成功的情况下，设置DNS有误，按原逻辑应该设置为backup DNS或不设置。\n  因此在本Bug新建未连接的EWAN时，切换了错误的DNS。\n【修复方案】\n 新增变量DNS6_PROBE_STATUS_NONE，当前DNS都无法探测成功，设置status为DNS6_PROBE_STATUS_NONE。\n 对于DNS6_PROBE_STATUS_NONE状态，如果Backup DNS不为空，则切换为Backup DNS。\n【SVN版本】\n http://rdgerrit.tp-link.com/c/access/bba/bba_3_0_platform/+/261281\n【自测情况】\n 自测无Bug描述问题，DNS可正常查询"
+    },
+    {
+      "id": "c3",
+      "author": "张强",
+      "date": "2026-05-20 21:00:02 +0800",
+      "text": "请黎工处理"
+    },
+    {
+      "id": "c2",
+      "author": "丁铖",
+      "date": "2026-05-14 09:19:28 +0800",
+      "text": "请张强安排"
+    },
+    {
+      "id": "c1",
+      "author": "廖佳宁",
+      "date": "2026-05-13 19:46:47 +0800",
+      "text": "请研发同事分析解决"
+    },
+    {
+      "id": "c0",
+      "author": "尹业凤",
+      "date": "2026-05-13 18:37:51 +0800",
+      "text": ""
+    }
+  ],
+  "attachments": [
+    {
+      "name": "log",
+      "url": "https://bugzilla.tp-link.com/attachment.cgi?id=430041"
+    }
+  ],
+  "fetched_at": "2026-10-23T09:30:18.744020+00:00"
+}

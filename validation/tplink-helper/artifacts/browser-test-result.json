@@ -1,0 +1,20 @@
+{
+  "passed": true,
+  "checks": [
+    "Real unpacked extension auto popup; management UI uses an isolated extension-origin iframe",
+    "Create encrypted vault using real chrome.storage.local and session APIs",
+    "Add entries; names and passwords are encrypted in persistent extension storage",
+    "Search and edit saved entries",
+    "Select fills exact PC field, updates placeholder and clicks PC Log in exactly once; other fields untouched",
+    "Revisit displays saved list; no login until an entry is explicitly selected",
+    "Delete cancel and confirm",
+    "Disabled or locked login button prevents submission",
+    "Lock and wrong/correct unlock retain entries",
+    "A new session requires unlock and preserves encrypted saved entries",
+    "Mobile selection fills mobile password and clicks mobile Log in exactly once"
+  ],
+  "fixture": "Script-stripped user-provided TP-LinkBox 7.html",
+  "transport": "Real unpacked extension in a separate headless Edge profile",
+  "realRouterRequests": false,
+  "realPasswordsUsed": false
+}

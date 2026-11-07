@@ -1,0 +1,141 @@
+{
+  "id": "1216583",
+  "url": "https://bugzilla.tp-link.com/show_bug.cgi?id=1216583",
+  "fields": {
+    "Summary": "wireguard vpnClient在样机使用dslite拨号，并且VPN的endpoint使用ipv4进行连接时，会在IPv4 UDP下行和IPv4上下行出现硬件加速，导致跑流失败",
+    "Reported": "2026-02-02 17:22 CST by 尹业凤",
+    "Modified": "2026-05-06 12:00 CST",
+    "Classification": "SPT_xDSL",
+    "Platform": "【EN7516G+EN7556N+MT7905DEN+MT7975DN+Si32185-A-FM+DCX81AC0CFAE3FNC】",
+    "Product": "VX231v(DE) 1.0_Phase 6",
+    "Module": "VPN_Client",
+    "Version": "SW:231.0.22 （0.22.0 2.0.0 v606c.0 Build 251222 Rel.35366n）",
+    "Hardware": "---",
+    "OS": "---",
+    "测试用例": "已有",
+    "用例ID": "X2027267",
+    "Keywords": "",
+    "Push to": "0 Platform(s) 0 Products(s)",
+    "Inherit from": "",
+    "Relation from": "",
+    "TM关联项目": "---",
+    "Bug原因分类": "",
+    "Importance": "critical",
+    "Bug的类别": "Function",
+    "申请表编号": "",
+    "出现频率": "必然",
+    "偶然概率": "",
+    "能否恢复": "---",
+    "恢复条件": "",
+    "测试拓扑": "",
+    "陪测设备": "",
+    "重现步骤": "配测样机VX800v，PPPoE双栈拨号\n\n样机拨号选用pppoe dslite\n\n在lan-lan，lan-wan方向，ipv4+ipv6和udp+tcp上下行对wireguard vpn client进行测速",
+    "测试结果": "VPN的endpoint使用ipv4进行连接时，在IPv4 UDP下行和IPv4上下行出现硬件加速，导致跑流失败\n\n结果见附件",
+    "期望结果": "dslite拨号，wg vpn client跑流正常",
+    "问题产品": "",
+    "对比测试": "",
+    "问题分析": "请研发同事分析解决",
+    "影响评估": "影响dslite拨号时候vpn使用",
+    "研发部解决意见": "",
+    "测试部解决意见": "",
+    "产品部解决意见": "",
+    "Product User Must Reply": "0",
+    "技术支持意见": "",
+    "TSE User Must Reply": "0",
+    "功能的类别": "---",
+    "影响的应用": "---",
+    "易用性类别": "---",
+    "发生的环境": "---",
+    "影响的程度": "---",
+    "相对的劣势": "---",
+    "市场接受度": "---",
+    "影响的区域": "---",
+    "Bug产生责任人": "other@tp-link.com.hk",
+    "Bug Cause": "逻辑错误",
+    "是否是低级Bug": "否",
+    "低级Bug大类": "---",
+    "低级Bug子类": "---",
+    "低级Bug根因": "",
+    "低级Bug影响": "---",
+    "是否是外部Bug": "---",
+    "外部Bug来源": "---",
+    "工厂新机类型": "---",
+    "返工工时": "",
+    "返工损失": "",
+    "外部Bug大类": "---",
+    "外部Bug子类": "---",
+    "测试逃逸Bug": "---",
+    "测试低级逃逸Bug": "---",
+    "逃逸分析与改善": "",
+    "Bug逃逸责任人": "",
+    "测试组别": "---",
+    "计入重点": "---",
+    "计入重点时间": "",
+    "Status": "CLOSED",
+    "Resolution": "FIXED",
+    "Fixed Version": "",
+    "研发目标解决时间": "2026-05-31",
+    "Priority": "P2",
+    "Bug Sort": "基准逃逸",
+    "Assigned To": "liaojianing@tp-link.com.hk",
+    "CC List": "dingcheng@tp-link.com.hk\nhuanglonggen@tp-link.com.hk\nhuangxudong@tp-link.com.hk\nliangwenying@tp-link.com.hk\nliaojianing@tp-link.com.hk\nlisisi@tp-link.com.hk\nliuqianhao@tp-link.com.hk\nmaihaifeng@tp-link.com.hk\nmengxiangrui@tp-link.com.hk\nmiaojie@tp-link.com.hk\nqiaolei@tp-link.com.hk\nshiweizhao@tp-link.com.hk\ntangshuwei@tp-link.com.hk\nwangchuxuan@tp-link.com.hk\nyangboqian@tp-link.com.hk\nyinyefeng@tp-link.com.hk\nyuanjianxiang@tp-link.com.hk\nzhangqiang4@tp-link.com.hk"
+  },
+  "missing_required": [],
+  "comments": [
+    {
+      "id": "c7",
+      "author": "廖佳宁",
+      "date": "2026-05-06 12:00:37 +0800",
+      "text": "关闭bug"
+    },
+    {
+      "id": "c6",
+      "author": "尹业凤",
+      "date": "2026-04-21 18:59:32 +0800",
+      "text": "【确认情况】已修复，dslite拨号，wg通过ipv4连接后，跑流正常\n\n【确认版本】\"0.23.0 3.2.2 v606c.0 Build 260417 Rel.36529n_Beta\"\n\n【补充说明】"
+    },
+    {
+      "id": "c5",
+      "author": "丁铖",
+      "date": "2026-04-09 17:21:59 +0800",
+      "text": "请测试同事确认"
+    },
+    {
+      "id": "c4",
+      "author": "张强",
+      "date": "2026-04-09 15:28:23 +0800",
+      "text": "【修复情况】已修复\n\n【问题根源】\n1.芯片不能正常识别dslite封装后的wireguard报文，产生硬加速\n2.wireguard配置的MTU错误，使得报文经过虚拟网卡加密后在wan侧转发时出现分片\n\n【修复方案】\n1.芯片更新相关目标文件(ra_nat_ety.o)\n2.新增wireguard vpn server与client虚拟网卡的MTU更新机制：\n设备的默认网关发生变更时，查看默认网关对应拨号的MTU，双栈拨号则将wireguard虚拟网卡的MTU设置为 (物理网卡MTU-80)（考虑IPv6相较于IPv4多20字节）；\n如果是dslite拨号，则考虑其拨号方式，PPPoE拨号则更新wireguard虚拟网卡大小为（物理网卡MTU-108）；DHCP为（物理网卡MTU-100）\n\n【SVN版本】\nhttp://rdgerrit.tp-link.com/c/access/bba/bba_3_0_platform/+/231679\nhttp://rdgerrit.tp-link.com/c/access/bba/en7516_sdk/+/229811\nhttp://rdgerrit.tp-link.com/c/access/bba/bba_3_0_platform/+/227891\n\n【自测情况】\n使用VX231v自测\n1.双栈拨号时，默认网关的MTU（PPPoE拨号）为1480，此时查看wg_s以及wg_c的MTU更新为1400\n2.切换成dslite拨号，则MTU更新成1372\n3.单IPv4拨号，MTU为1420，符合预期\n4.测试双栈以及dslite情况下跑流正常，无硬加速条目产生"
+    },
+    {
+      "id": "c3",
+      "author": "丁铖",
+      "date": "2026-02-03 16:37:53 +0800",
+      "text": "请张强安排"
+    },
+    {
+      "id": "c2",
+      "author": "廖佳宁",
+      "date": "2026-02-03 09:44:47 +0800",
+      "text": "请研发同事分析解决"
+    },
+    {
+      "id": "c1",
+      "author": "尹业凤",
+      "date": "2026-02-02 17:27:04 +0800",
+      "text": "Created attachment 385909\nwireguard vpn client测速"
+    },
+    {
+      "id": "c0",
+      "author": "尹业凤",
+      "date": "2026-02-02 17:22:16 +0800",
+      "text": ""
+    }
+  ],
+  "attachments": [
+    {
+      "name": "wireguard vpn client测速",
+      "url": "https://bugzilla.tp-link.com/attachment.cgi?id=385909"
+    }
+  ],
+  "fetched_at": "2026-10-23T09:30:24.172213+00:00"
+}

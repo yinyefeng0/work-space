@@ -1,0 +1,1152 @@
+{
+  "revision": "historical-risk-levels-20261027-v1",
+  "source_count": 64,
+  "levels": {
+    "高": 35,
+    "中": 12,
+    "低": 17
+  },
+  "mapped_source_count": 51,
+  "pending_source_count": 13,
+  "pending": [
+    {
+      "id": "7c43f3ffcd2a5c94bf458aae7f649050",
+      "name": "Internet / DNS",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A73:F73",
+      "target_keys": [],
+      "evidence": "Bug 1270949 - 样机vdsl接入，在vdsl接入下新建dslite wan，wan拨号成功后，新建adsl dslite拨号和再在ewan连接下新建一条dslite wan，ewan未接入，该wan连接不需要拨上号，手动切换default gateway为某条wan再切换成auto，这时候在lanPC nslookup域名，样机回复dns refused，不会转发该dns请求",
+      "impact": "样机回复dns refused，不会转发该dns请求"
+    },
+    {
+      "id": "08d077ea66a253bc8f49cfdc73f28da9",
+      "name": "Internet / 硬件加速",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A76:F76",
+      "target_keys": [],
+      "evidence": "Bug 1216583 - wireguard vpnClient在样机使用dslite拨号，并且VPN的endpoint使用ipv4进行连接时，会在IPv4 UDP下行和IPv4上下行出现硬件加速，导致跑流失败\nBug 1291549 - 样机dslite拨号下开启wireguard vpn server，windows pc上的wireguard app导入配置进行连接后，访问外网域名时速率较慢，疑似丢包\nBug 1282708 - 【远程测试】样机在Vodafone线路下dslite拨号开启VPN Client，另一台同软件版本的样机在DT线路下双栈拨号开启VPN Server，两个样机进行连接后，VPN Client绑定有线客户端，VPN Server开启remote ping及remote management，随后VPN Client出现call trace重启",
+      "impact": "导致跑流失败\n访问外网域名时速率较慢，疑似丢包\nVPN Client出现call trace重启"
+    },
+    {
+      "id": "d0121bae0c815e92bd081242f0452e95",
+      "name": "Internet / TTL",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A77:F77",
+      "target_keys": [],
+      "evidence": "Bug 1281947 - 【Local】样机dslite拨号下访问ipv4网站时，错误将L3层dslite报文ttl值置为零导致报文被丢弃，ipv4网站资源加载异常",
+      "impact": "报文被丢弃，ipv4网站资源加载异常"
+    },
+    {
+      "id": "914e9fd2a165513389961a4078ed3f9a",
+      "name": "Internet / 报文分片",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A78:F78",
+      "target_keys": [],
+      "evidence": "Bug 1216583 - wireguard vpnClient在样机使用dslite拨号，并且VPN的endpoint使用ipv4进行连接时，会在IPv4 UDP下行和IPv4上下行出现硬件加速，导致跑流失败\nBug 666952 - 【CDRouter】【潜在风险】【市场反馈】DS-Lite拨号下，LAN端长时间接收逆序IPv4分片报文触发Crash重启\nBug 666946 - 【CDRouter】DS-Lite拨号下IPv4报文分片处理方式错误，应于IPv6层进行分片实际抓包显示于IPv4层分片，无法转发Server发出的udp分片包\nBug 519703 - 【市场反馈】DS-Lite拨号下IPv4报文分片处理方式错误，应于IPv6层进行分片实际抓包显示于IPv4层分片，无法转发Server发出的udp分片包",
+      "impact": "导致跑流失败\n触发Crash重启\n无法转发Server发出的udp分片包"
+    },
+    {
+      "id": "56555641408658eba6bbcbaa12bc98dc",
+      "name": "Internet / mss",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A79:F79",
+      "target_keys": [],
+      "evidence": "Bug 769395 - 【S2-德国Purtel-VX231v&VX800v】DS-Lite环境下无法访问部分网站(已解决)",
+      "impact": "无法访问部分网站(已解决)"
+    },
+    {
+      "id": "d9175305c72f53df972e2fd05725e011",
+      "name": "VOIP / ACL",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A88:F88",
+      "target_keys": [],
+      "evidence": "",
+      "impact": ""
+    },
+    {
+      "id": "75bddfab294b52fea629a43e83ca94d1",
+      "name": "Flash擦写",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A156:F156",
+      "target_keys": [],
+      "evidence": "Bug 669977 - 样机DS-Lite拨号，根据AFTR字段自动识别成双栈，IPv4获取不到地址且尝试重新拨号多次，此时频繁擦写flash，导致样机管理页面无法加载",
+      "impact": "频繁擦写flash，导致样机管理页面无法加载"
+    },
+    {
+      "id": "c14c37068484562fa5add81d83b8feb1",
+      "name": "协议规范",
+      "level": "高",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A157:F157",
+      "target_keys": [],
+      "evidence": "Bug 667853 - 【CDRouter】样机DS-Lite隧道建立成功后，客户端无法ping通192.0.0.2",
+      "impact": "客户端无法ping通192.0.0.2"
+    },
+    {
+      "id": "a54f79aa806e57fbaa88c4cc75d0fc99",
+      "name": "Internet / Speedtest(lan)",
+      "level": "中",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A80:F80",
+      "target_keys": [],
+      "evidence": "",
+      "impact": ""
+    },
+    {
+      "id": "24cf3992861d5f95914c3af65ed5a914",
+      "name": "Internet / Speedtest(DUT)",
+      "level": "中",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A81:F81",
+      "target_keys": [],
+      "evidence": "Bug 1301704 - 【Local】【PSAS-1201】vodafone DSLite拨号下，样机拨号成功后，点击speedtest页面，speedtest控件显示fail",
+      "impact": "speedtest控件显示fail"
+    },
+    {
+      "id": "2a7e67f61d4d583482245488a95f1d8a",
+      "name": "APP / 远程管理",
+      "level": "低",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A8:F8",
+      "target_keys": [],
+      "evidence": "",
+      "impact": ""
+    },
+    {
+      "id": "7e584155c07250258d05b26aed135323",
+      "name": "Internet / TCP DNS",
+      "level": "低",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A74:F74",
+      "target_keys": [],
+      "evidence": "",
+      "impact": ""
+    },
+    {
+      "id": "22aff470304b56c8883e9759388788b5",
+      "name": "USB Sharing / SFTP",
+      "level": "低",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A109:F109；E107:E110、F107:F110（合并单元格）",
+      "target_keys": [],
+      "evidence": "Bug 1238879 - 样机dslite拨号时，USB访问无法通过internet访问，internet访问均显示ip为0.0.0.0",
+      "impact": "USB访问无法通过internet访问，internet访问均显示ip为0.0.0.0"
+    }
+  ],
+  "mappings": [
+    {
+      "source_id": "a5f11c72be225f9f959fb17ef2be249d",
+      "name": "APP / VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-a5f11c72be225f9f959fb17ef2be249d",
+      "module_keys": [
+        "wireguardvpn"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A7:F7"
+    },
+    {
+      "source_id": "d37730e837935a6aabdc0f4bd7706dd8",
+      "name": "TAUC / TR369",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-d37730e837935a6aabdc0f4bd7706dd8",
+      "module_keys": [
+        "tr369"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A10:F10"
+    },
+    {
+      "source_id": "59e330d6f34753c58bf2c4ba8e7a9970",
+      "name": "quick setup",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-59e330d6f34753c58bf2c4ba8e7a9970",
+      "module_keys": [
+        "wan"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A15:F15"
+    },
+    {
+      "source_id": "e7ac23cd440c5cea838a6f1c1d3c6eb0",
+      "name": "network / 拨号",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-e7ac23cd440c5cea838a6f1c1d3c6eb0",
+      "module_keys": [
+        "wan"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A28:F28；B28 批注"
+    },
+    {
+      "source_id": "4d25aefe92b45475a232cc7d7757e31c",
+      "name": "network / dual stack/dslite切换",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-4d25aefe92b45475a232cc7d7757e31c",
+      "module_keys": [
+        "wan"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A29:F29"
+    },
+    {
+      "source_id": "c7e341b7e9765316871f997609ff495b",
+      "name": "network / IPv6 default gw",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-c7e341b7e9765316871f997609ff495b",
+      "module_keys": [
+        "routeList"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A33:F33"
+    },
+    {
+      "source_id": "3c89618ec8c15ba2893d61fec77bcde0",
+      "name": "network / DDNS",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-3c89618ec8c15ba2893d61fec77bcde0",
+      "module_keys": [
+        "ddns"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A34:F34"
+    },
+    {
+      "source_id": "7c43f3ffcd2a5c94bf458aae7f649050",
+      "name": "Internet / DNS",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-7c43f3ffcd2a5c94bf458aae7f649050",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A73:F73"
+    },
+    {
+      "source_id": "88bcc0b6623658fc88e96b08b146cfbb",
+      "name": "Internet / 联网检测",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-88bcc0b6623658fc88e96b08b146cfbb",
+      "module_keys": [
+        "easyDiag"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A75:F75"
+    },
+    {
+      "source_id": "08d077ea66a253bc8f49cfdc73f28da9",
+      "name": "Internet / 硬件加速",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-08d077ea66a253bc8f49cfdc73f28da9",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A76:F76"
+    },
+    {
+      "source_id": "d0121bae0c815e92bd081242f0452e95",
+      "name": "Internet / TTL",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-d0121bae0c815e92bd081242f0452e95",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A77:F77"
+    },
+    {
+      "source_id": "914e9fd2a165513389961a4078ed3f9a",
+      "name": "Internet / 报文分片",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-914e9fd2a165513389961a4078ed3f9a",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A78:F78"
+    },
+    {
+      "source_id": "56555641408658eba6bbcbaa12bc98dc",
+      "name": "Internet / mss",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-56555641408658eba6bbcbaa12bc98dc",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A79:F79"
+    },
+    {
+      "source_id": "9c333b4ced4b5aeca7dba21484c3ea94",
+      "name": "VOIP / 注册",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-9c333b4ced4b5aeca7dba21484c3ea94",
+      "module_keys": [
+        "voice_advance",
+        "voice_basic"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A82:F82；B82 批注"
+    },
+    {
+      "source_id": "66f5ce37a2fa596486babb23aeb9cf3a",
+      "name": "VOIP / 通话",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-66f5ce37a2fa596486babb23aeb9cf3a",
+      "module_keys": [
+        "voice_telephony"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A83:F83；B83 批注"
+    },
+    {
+      "source_id": "d9175305c72f53df972e2fd05725e011",
+      "name": "VOIP / ACL",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-d9175305c72f53df972e2fd05725e011",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A88:F88"
+    },
+    {
+      "source_id": "71c6ba3c11ea5835aeb598891b75a9d2",
+      "name": "NAT Forwarding / ALG",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-71c6ba3c11ea5835aeb598891b75a9d2",
+      "module_keys": [
+        "alg"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A101:F101"
+    },
+    {
+      "source_id": "fe56a07be98358618ccda6ab16236fdb",
+      "name": "NAT Forwarding / Virtual Server",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-fe56a07be98358618ccda6ab16236fdb",
+      "module_keys": [
+        "virtualServer"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A102:F102"
+    },
+    {
+      "source_id": "cff3e2accac95ad6a295fc3cebcf9886",
+      "name": "NAT Forwarding / port triggering",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-cff3e2accac95ad6a295fc3cebcf9886",
+      "module_keys": [
+        "portTrigger"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A103:F103"
+    },
+    {
+      "source_id": "61898ab595c358a4ba1c3832caf26ff8",
+      "name": "NAT Forwarding / DMZ",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-61898ab595c358a4ba1c3832caf26ff8",
+      "module_keys": [
+        "dmz"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A104:F104"
+    },
+    {
+      "source_id": "2e48a20724a4595fbce50199415320b7",
+      "name": "NAT Forwarding / UPnP",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-2e48a20724a4595fbce50199415320b7",
+      "module_keys": [
+        "upnp"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A105:F105"
+    },
+    {
+      "source_id": "c1318dea8b605a8caaded996bbd9359a",
+      "name": "Security / Firewall",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-c1318dea8b605a8caaded996bbd9359a",
+      "module_keys": [
+        "firewall",
+        "easyFireWall",
+        "ipv6Firewall"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A117:F117"
+    },
+    {
+      "source_id": "5858f147377e5266b6bee9481ca9d2e0",
+      "name": "Security / DOS protection",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-5858f147377e5266b6bee9481ca9d2e0",
+      "module_keys": [
+        "ddos"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A118:F118"
+    },
+    {
+      "source_id": "ed424113bc9a54f29ad9ebbf1b42e552",
+      "name": "VPN Server / Open VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-ed424113bc9a54f29ad9ebbf1b42e552",
+      "module_keys": [
+        "openvpnServer"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A122:F122"
+    },
+    {
+      "source_id": "2e41e2f79eab5e66959aaa214a6f1bc0",
+      "name": "VPN Server / Wireguard VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-2e41e2f79eab5e66959aaa214a6f1bc0",
+      "module_keys": [
+        "wireguardvpn"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A123:F123"
+    },
+    {
+      "source_id": "083b357cb4c751ff8323e2641ee89ed0",
+      "name": "VPN Server / PPTP VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-083b357cb4c751ff8323e2641ee89ed0",
+      "module_keys": [
+        "pptpvpnServer"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A124:F124"
+    },
+    {
+      "source_id": "c7cec874770d506a871b13c0d87800e6",
+      "name": "VPN Server / IPSEC VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-c7cec874770d506a871b13c0d87800e6",
+      "module_keys": [
+        "ipsec"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A125:F125"
+    },
+    {
+      "source_id": "41840efa1bb95466b7504149522d96dc",
+      "name": "VPN Server / VPN与DDNS联动",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-41840efa1bb95466b7504149522d96dc",
+      "module_keys": [
+        "ddns",
+        "wireguardvpn",
+        "openvpnServer"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A126:F126"
+    },
+    {
+      "source_id": "e3913be4eac555ffb14d8bcc11b98172",
+      "name": "VPN Client / Wireguard VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-e3913be4eac555ffb14d8bcc11b98172",
+      "module_keys": [
+        "vpnClient"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A127:F127"
+    },
+    {
+      "source_id": "f65884ee1ffd56d3a18589c2bbf71bbe",
+      "name": "VPN Client / OpenVPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-f65884ee1ffd56d3a18589c2bbf71bbe",
+      "module_keys": [
+        "vpnClient"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A128:F128"
+    },
+    {
+      "source_id": "87d66d818619545a8366a4b12ce18cd2",
+      "name": "VPN Client / PPTP VPN",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-87d66d818619545a8366a4b12ce18cd2",
+      "module_keys": [
+        "vpnClient"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A129:F129"
+    },
+    {
+      "source_id": "14813d6c558252b4b836cbca6bc57d67",
+      "name": "system Tools / CWMP",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-14813d6c558252b4b836cbca6bc57d67",
+      "module_keys": [
+        "cwmp"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A130:F130"
+    },
+    {
+      "source_id": "31b6a8a7b7e756a1b0a48a465b5dd187",
+      "name": "system Tools / time setting",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-31b6a8a7b7e756a1b0a48a465b5dd187",
+      "module_keys": [
+        "time"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A131:F131"
+    },
+    {
+      "source_id": "75bddfab294b52fea629a43e83ca94d1",
+      "name": "Flash擦写",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-75bddfab294b52fea629a43e83ca94d1",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A156:F156"
+    },
+    {
+      "source_id": "c14c37068484562fa5add81d83b8feb1",
+      "name": "协议规范",
+      "risk": "高",
+      "matrix_row_id": "historical-risk-c14c37068484562fa5add81d83b8feb1",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A157:F157"
+    },
+    {
+      "source_id": "b5be5d7ec06158a5912cda7eaa1753ba",
+      "name": "network / Multi Wan",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-b5be5d7ec06158a5912cda7eaa1753ba",
+      "module_keys": [
+        "wan"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A30:F30"
+    },
+    {
+      "source_id": "0faf6a0da0cb5062b9ef68407ba47200",
+      "name": "network / lan",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-0faf6a0da0cb5062b9ef68407ba47200",
+      "module_keys": [
+        "lanAP",
+        "dhcpBasic"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A31:F31"
+    },
+    {
+      "source_id": "14710c314f7b5337a02b9e372b4cb40d",
+      "name": "network / 默认网关",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-14710c314f7b5337a02b9e372b4cb40d",
+      "module_keys": [
+        "routeList"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A32:F32"
+    },
+    {
+      "source_id": "c75049e1aa41517ab78766a273c1fc44",
+      "name": "network / static routing",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-c75049e1aa41517ab78766a273c1fc44",
+      "module_keys": [
+        "route"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A35:F35"
+    },
+    {
+      "source_id": "f24f3e9d62ee52708fa340f962a7ac58",
+      "name": "IPTV / IGMP Snooping",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-f24f3e9d62ee52708fa340f962a7ac58",
+      "module_keys": [
+        "iptv"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A56:F56；E56:E62（合并单元格）"
+    },
+    {
+      "source_id": "79fb5fdc9d6452e8af21dce8a6c7cc5c",
+      "name": "IPTV / IGMP proxy",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-79fb5fdc9d6452e8af21dce8a6c7cc5c",
+      "module_keys": [
+        "iptv"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A57:F57；E56:E62（合并单元格）"
+    },
+    {
+      "source_id": "140022a5a4f151e484fcdefa495c77f0",
+      "name": "IPTV / 组播加速",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-140022a5a4f151e484fcdefa495c77f0",
+      "module_keys": [
+        "iptv"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A59:F59；E56:E62（合并单元格）"
+    },
+    {
+      "source_id": "0b30bd9e9e6d5d7aa9ba4e4a8a973e68",
+      "name": "IPTV / wan口泛洪处理",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-0b30bd9e9e6d5d7aa9ba4e4a8a973e68",
+      "module_keys": [
+        "iptv"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A60:F60；E56:E62（合并单元格）"
+    },
+    {
+      "source_id": "5ba7e86e22d75af2b5239bc05dd140de",
+      "name": "IPTV / 组播转单播",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-5ba7e86e22d75af2b5239bc05dd140de",
+      "module_keys": [
+        "iptv"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A61:F61；E56:E62（合并单元格）"
+    },
+    {
+      "source_id": "cae17663d77d5b1984d164a82c9c1f6e",
+      "name": "IPTV / 路由选择",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-cae17663d77d5b1984d164a82c9c1f6e",
+      "module_keys": [
+        "iptv"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A62:F62；E56:E62（合并单元格）"
+    },
+    {
+      "source_id": "a54f79aa806e57fbaa88c4cc75d0fc99",
+      "name": "Internet / Speedtest(lan)",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-a54f79aa806e57fbaa88c4cc75d0fc99",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A80:F80"
+    },
+    {
+      "source_id": "24cf3992861d5f95914c3af65ed5a914",
+      "name": "Internet / Speedtest(DUT)",
+      "risk": "中",
+      "matrix_row_id": "historical-risk-24cf3992861d5f95914c3af65ed5a914",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A81:F81"
+    },
+    {
+      "source_id": "d1fa139566495aa3903aec4f9c91af72",
+      "name": "云 / 基础云",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-d1fa139566495aa3903aec4f9c91af72",
+      "module_keys": [
+        "cloudBasic"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A4:F4"
+    },
+    {
+      "source_id": "6b903087b8b45933a7fbd43eec8dd4d1",
+      "name": "云 / 业务云",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-6b903087b8b45933a7fbd43eec8dd4d1",
+      "module_keys": [
+        "cloudBasic"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A5:F5"
+    },
+    {
+      "source_id": "2a7e67f61d4d583482245488a95f1d8a",
+      "name": "APP / 远程管理",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-2a7e67f61d4d583482245488a95f1d8a",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A8:F8"
+    },
+    {
+      "source_id": "6c03f99757b555d9af3e144d52411933",
+      "name": "status",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-6c03f99757b555d9af3e144d52411933",
+      "module_keys": [
+        "status"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A27:F27"
+    },
+    {
+      "source_id": "d7a995702f955dbba7b1bf17e5723002",
+      "name": "network / RIP",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-d7a995702f955dbba7b1bf17e5723002",
+      "module_keys": [
+        "rip"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A36:F36"
+    },
+    {
+      "source_id": "64b0be9dc18e5462b65cea772aebb44f",
+      "name": "DHCP / DHCP Server",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-64b0be9dc18e5462b65cea772aebb44f",
+      "module_keys": [
+        "dhcp",
+        "dhcpAP"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A50:F50；B50 批注"
+    },
+    {
+      "source_id": "edc0467115b754fe80efd61450cd27f8",
+      "name": "DHCP / DHCP client",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-edc0467115b754fe80efd61450cd27f8",
+      "module_keys": [
+        "wan"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A51:F51"
+    },
+    {
+      "source_id": "d65ecd94bbdf5764b031bc86c7472c7f",
+      "name": "DHCP / DHCP relay",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-d65ecd94bbdf5764b031bc86c7472c7f",
+      "module_keys": [
+        "dhcp"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A52:F52"
+    },
+    {
+      "source_id": "7e584155c07250258d05b26aed135323",
+      "name": "Internet / TCP DNS",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-7e584155c07250258d05b26aed135323",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A74:F74"
+    },
+    {
+      "source_id": "7c337cbabbcd5cd887168a501122c097",
+      "name": "USB Sharing / Samba",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-7c337cbabbcd5cd887168a501122c097",
+      "module_keys": [
+        "folderSharing"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A107:F107；E107:E110、F107:F110（合并单元格）"
+    },
+    {
+      "source_id": "067e60cf82d159b58adc70e3b01da463",
+      "name": "USB Sharing / FTP",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-067e60cf82d159b58adc70e3b01da463",
+      "module_keys": [
+        "folderSharing"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A108:F108；E107:E110、F107:F110（合并单元格）"
+    },
+    {
+      "source_id": "22aff470304b56c8883e9759388788b5",
+      "name": "USB Sharing / SFTP",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-22aff470304b56c8883e9759388788b5",
+      "module_keys": [],
+      "status": "待匹配Help",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A109:F109；E107:E110、F107:F110（合并单元格）"
+    },
+    {
+      "source_id": "432e28aa343153d5b795dc253df716f6",
+      "name": "USB Sharing / HTTP/HTTPS",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-432e28aa343153d5b795dc253df716f6",
+      "module_keys": [
+        "folderSharing"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A110:F110；E107:E110、F107:F110（合并单元格）"
+    },
+    {
+      "source_id": "2765ce3648db54ea9b2e2e56cb9cc2c5",
+      "name": "system Tools / firmware upgrade",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-2765ce3648db54ea9b2e2e56cb9cc2c5",
+      "module_keys": [
+        "softup"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A134:F134"
+    },
+    {
+      "source_id": "386b193d9fae5228a28541bb9e38ba92",
+      "name": "system Tools / reboot",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-386b193d9fae5228a28541bb9e38ba92",
+      "module_keys": [
+        "restart",
+        "restartSchedule"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A135:F135"
+    },
+    {
+      "source_id": "1ad4377017b6511386f5f6d3fac0bb1c",
+      "name": "system Tools / backup/restore",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-1ad4377017b6511386f5f6d3fac0bb1c",
+      "module_keys": [
+        "backNRestore"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A136:F136"
+    },
+    {
+      "source_id": "73e9eb615e245b6bb0b8d8fd2079e7c3",
+      "name": "邮件推送 / 设置/邮件发送",
+      "risk": "低",
+      "matrix_row_id": "historical-risk-73e9eb615e245b6bb0b8d8fd2079e7c3",
+      "module_keys": [
+        "pushService"
+      ],
+      "status": "已映射",
+      "source": "input/07_建议覆盖风险项/副本DSLITE耦合模块和高风险识别261023.xlsx / Sheet1!A149:F149"
+    }
+  ],
+  "inherited_existing_cells": [
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-019",
+      "module_key": "ddns",
+      "risk": "高",
+      "source_ids": [
+        "3c89618ec8c15ba2893d61fec77bcde0"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-053",
+      "module_key": "ipv6Firewall",
+      "risk": "高",
+      "source_ids": [
+        "c1318dea8b605a8caaded996bbd9359a"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-075",
+      "module_key": "openvpnServer",
+      "risk": "高",
+      "source_ids": [
+        "ed424113bc9a54f29ad9ebbf1b42e552"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-100",
+      "module_key": "routeList",
+      "risk": "高",
+      "source_ids": [
+        "c7e341b7e9765316871f997609ff495b",
+        "14710c314f7b5337a02b9e372b4cb40d"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-112",
+      "module_key": "time",
+      "risk": "高",
+      "source_ids": [
+        "31b6a8a7b7e756a1b0a48a465b5dd187"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-123",
+      "module_key": "voice_advance",
+      "risk": "高",
+      "source_ids": [
+        "9c333b4ced4b5aeca7dba21484c3ea94"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    },
+    {
+      "row_id": "cross-action-3",
+      "column_id": "module-143",
+      "module_key": "wireguardvpn",
+      "risk": "高",
+      "source_ids": [
+        "2e41e2f79eab5e66959aaa214a6f1bc0"
+      ]
+    },
+    {
+      "row_id": "cross-action-4",
+      "column_id": "module-016",
+      "module_key": "cloudBasic",
+      "risk": "低",
+      "source_ids": [
+        "d1fa139566495aa3903aec4f9c91af72",
+        "6b903087b8b45933a7fbd43eec8dd4d1"
+      ]
+    },
+    {
+      "row_id": "cross-action-4",
+      "column_id": "module-019",
+      "module_key": "ddns",
+      "risk": "高",
+      "source_ids": [
+        "3c89618ec8c15ba2893d61fec77bcde0"
+      ]
+    },
+    {
+      "row_id": "cross-action-4",
+      "column_id": "module-075",
+      "module_key": "openvpnServer",
+      "risk": "高",
+      "source_ids": [
+        "ed424113bc9a54f29ad9ebbf1b42e552"
+      ]
+    },
+    {
+      "row_id": "cross-action-4",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    },
+    {
+      "row_id": "cross-action-4",
+      "column_id": "module-143",
+      "module_key": "wireguardvpn",
+      "risk": "高",
+      "source_ids": [
+        "2e41e2f79eab5e66959aaa214a6f1bc0"
+      ]
+    },
+    {
+      "row_id": "cross-action-5",
+      "column_id": "module-075",
+      "module_key": "openvpnServer",
+      "risk": "高",
+      "source_ids": [
+        "ed424113bc9a54f29ad9ebbf1b42e552"
+      ]
+    },
+    {
+      "row_id": "cross-action-5",
+      "column_id": "module-112",
+      "module_key": "time",
+      "risk": "高",
+      "source_ids": [
+        "31b6a8a7b7e756a1b0a48a465b5dd187"
+      ]
+    },
+    {
+      "row_id": "cross-action-5",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    },
+    {
+      "row_id": "cross-action-5",
+      "column_id": "module-143",
+      "module_key": "wireguardvpn",
+      "risk": "高",
+      "source_ids": [
+        "2e41e2f79eab5e66959aaa214a6f1bc0"
+      ]
+    },
+    {
+      "row_id": "cross-action-6",
+      "column_id": "module-022",
+      "module_key": "dhcp",
+      "risk": "低",
+      "source_ids": [
+        "64b0be9dc18e5462b65cea772aebb44f",
+        "d65ecd94bbdf5764b031bc86c7472c7f"
+      ]
+    },
+    {
+      "row_id": "cross-action-6",
+      "column_id": "module-053",
+      "module_key": "ipv6Firewall",
+      "risk": "高",
+      "source_ids": [
+        "c1318dea8b605a8caaded996bbd9359a"
+      ]
+    },
+    {
+      "row_id": "cross-action-6",
+      "column_id": "module-099",
+      "module_key": "route",
+      "risk": "中",
+      "source_ids": [
+        "c75049e1aa41517ab78766a273c1fc44"
+      ]
+    },
+    {
+      "row_id": "cross-action-6",
+      "column_id": "module-123",
+      "module_key": "voice_advance",
+      "risk": "高",
+      "source_ids": [
+        "9c333b4ced4b5aeca7dba21484c3ea94"
+      ]
+    },
+    {
+      "row_id": "cross-action-6",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    },
+    {
+      "row_id": "cross-action-7",
+      "column_id": "module-010",
+      "module_key": "alg",
+      "risk": "高",
+      "source_ids": [
+        "71c6ba3c11ea5835aeb598891b75a9d2"
+      ]
+    },
+    {
+      "row_id": "cross-action-7",
+      "column_id": "module-123",
+      "module_key": "voice_advance",
+      "risk": "高",
+      "source_ids": [
+        "9c333b4ced4b5aeca7dba21484c3ea94"
+      ]
+    },
+    {
+      "row_id": "cross-action-7",
+      "column_id": "module-124",
+      "module_key": "voice_basic",
+      "risk": "高",
+      "source_ids": [
+        "9c333b4ced4b5aeca7dba21484c3ea94"
+      ]
+    },
+    {
+      "row_id": "cross-action-8",
+      "column_id": "module-123",
+      "module_key": "voice_advance",
+      "risk": "高",
+      "source_ids": [
+        "9c333b4ced4b5aeca7dba21484c3ea94"
+      ]
+    },
+    {
+      "row_id": "cross-action-8",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    },
+    {
+      "row_id": "cross-action-8",
+      "column_id": "module-143",
+      "module_key": "wireguardvpn",
+      "risk": "高",
+      "source_ids": [
+        "2e41e2f79eab5e66959aaa214a6f1bc0"
+      ]
+    },
+    {
+      "row_id": "cross-action-9",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    },
+    {
+      "row_id": "cross-action-9",
+      "column_id": "module-143",
+      "module_key": "wireguardvpn",
+      "risk": "高",
+      "source_ids": [
+        "2e41e2f79eab5e66959aaa214a6f1bc0"
+      ]
+    },
+    {
+      "row_id": "cross-action-10",
+      "column_id": "module-014",
+      "module_key": "backNRestore",
+      "risk": "低",
+      "source_ids": [
+        "1ad4377017b6511386f5f6d3fac0bb1c"
+      ]
+    },
+    {
+      "row_id": "cross-action-10",
+      "column_id": "module-019",
+      "module_key": "ddns",
+      "risk": "高",
+      "source_ids": [
+        "3c89618ec8c15ba2893d61fec77bcde0"
+      ]
+    },
+    {
+      "row_id": "cross-action-10",
+      "column_id": "module-096",
+      "module_key": "restart",
+      "risk": "低",
+      "source_ids": [
+        "386b193d9fae5228a28541bb9e38ba92"
+      ]
+    },
+    {
+      "row_id": "cross-action-10",
+      "column_id": "module-123",
+      "module_key": "voice_advance",
+      "risk": "高",
+      "source_ids": [
+        "9c333b4ced4b5aeca7dba21484c3ea94"
+      ]
+    },
+    {
+      "row_id": "cross-action-10",
+      "column_id": "module-138",
+      "module_key": "vpnClient",
+      "risk": "高",
+      "source_ids": [
+        "e3913be4eac555ffb14d8bcc11b98172",
+        "f65884ee1ffd56d3a18589c2bbf71bbe",
+        "87d66d818619545a8366a4b12ce18cd2"
+      ]
+    }
+  ]
+}

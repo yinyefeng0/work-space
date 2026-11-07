@@ -1,0 +1,74 @@
+[
+  {
+    "id": "G01",
+    "area": "版本/范围",
+    "evidence": "目标为BBA3.3.0；Help为235.0.4_Beta；历史缺陷跨VB235v、VX231v、VX800v、VB435v和Phase。",
+    "question": "确认实际固件Build、Phase、宏配置及Help基准的适用性。",
+    "impact": "所有带Help/历史实现判据的候选",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G02",
+    "area": "DDNS/VPN冲突",
+    "evidence": "报告合并结果第57/62/97/121行的用例描述要求AAAA/删除旧A，但第62行修复方案与Bug1304139 c3为DS-Lite导出IPv6字面地址；Phase7优化未证实当前合入。",
+    "question": "确认本轮采用IPv6字面地址方案，还是DDNS含AAAA且清理旧A；分别声明TP-Link/DynDNS/NO-IP的能力与限制。",
+    "impact": "Endpoint、地址变化后自动重连与DDNS联动",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G03",
+    "area": "状态与流程",
+    "evidence": "状态示例只有7条边；S2合并WAN IPv6/PD；T07重建成功却到拨号中；失败、取消、重试上限未画。组合流程是AI推导。",
+    "question": "确认已提有限路径；补充当前失败/重试/退出规则或允许将相关项留待澄清。",
+    "impact": "状态迁移、异常出口、组合业务恢复",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G04",
+    "area": "路径图",
+    "evidence": "原生IPv6图仍标AFTR；第2图IPv6地址却标IPv4；第4图5000请求/6000响应不一致；第5/7图WG请求UDP而响应标TCP；fe80隧道地址用于跨链路及NAT66需要确认；PPT请求/应答端口有1234/2234冲突。",
+    "question": "确认原生IPv6按普通路由而非DS-Lite/NAT44；逐项裁定UDP/端口、隧道IPv6作用域与NAT66/路由实现，不把样例地址固化。",
+    "impact": "20个数据路径单元及后续精确抓包判据",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G05",
+    "area": "跨模块全集",
+    "evidence": "只取得151条Help与JS，没有DeviceModules菜单catalog；采集版本不同；历史矩阵无本轮审核结论。",
+    "question": "提供或确认本轮菜单/隐藏功能基准；当前矩阵全部以潜在交集和未决空白提交。",
+    "impact": "151列适用性、独立交集和最终矩阵结论",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G06",
+    "area": "资源/兼容",
+    "evidence": "Windows/WG/OpenVPN版本、三条ISP/AFTR、SIP服务端、电话端点及可用性未确认。",
+    "question": "确认实际可用版本、线路和对端角色，包含IPv4/IPv6 SIP与无媒体中继环境。",
+    "impact": "可执行性、兼容组合和IPv4/IPv6媒体观察",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G07",
+    "area": "规格/性能",
+    "evidence": "没有本轮VPN吞吐、语音丢包/抖动、重拨/重连时限、稳定窗口、容量、持久化规则。",
+    "question": "提供正式门限及测量口径；缺值期间只保留测量目标，不写达标预期。",
+    "impact": "性能、资源、稳定性、故障恢复及边界值",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G08",
+    "area": "历史用例与缺陷",
+    "evidence": "报告有用例ID及漏测点评，未提供正文；邮件/报告额外Bug ID没有独立快照；原快照的远端附件非本地完整正文。",
+    "question": "现有ID仅作索引，后续可取得正文复核覆盖；额外Bug仅按报告/邮件二级来源引用，未采集部分不伪装已深度复盘。",
+    "impact": "既有覆盖充分性与根因复盘的证据强度",
+    "status": "待人工确认"
+  },
+  {
+    "id": "G09",
+    "area": "Voice/ALG",
+    "evidence": "DUT本机SIP和LAN软电话ALG职责不同；原图没有Voice专用拓扑；正式SIP/RTP约定与当前注册协议支持未完整提供。",
+    "question": "确认本机Voice/客户端SIP两类角色，SIP服务端媒体中继、Contact/SDP地址策略、并行VPN策略及当前协议支持。",
+    "impact": "注册成功后的媒体可达性及组合链路",
+    "status": "待人工确认"
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "TP-Link 登录密码助手",
+  "version": "1.0.1",
+  "description": "在 tplinkmodem.net 登录页弹出本地密码列表，支持添加、修改、删除，选择后填入并登录。",
+  "minimum_chrome_version": "114",
+  "permissions": ["storage"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "TP-Link 密码助手", "default_popup": "manager.html" },
+  "content_scripts": [
+    {
+      "matches": ["http://tplinkmodem.net/*", "https://tplinkmodem.net/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["manager.html"], "matches": ["http://tplinkmodem.net/*", "https://tplinkmodem.net/*"] }
+  ],
+  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'none'" }
+}

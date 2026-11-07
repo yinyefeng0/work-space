@@ -1,0 +1,173 @@
+{
+  "module": "DSLite",
+  "reviewers": [],
+  "deliverables": {
+    "primary": "一级测试点汇总表.md",
+    "mindmap": "一级测试点.xmind",
+    "principle": "原理学习.md"
+  },
+  "raw_log": "审核/交互记录_raw.md",
+  "gates": [
+    {
+      "id": "R1",
+      "name": "一级测试点评审",
+      "conclusion": "通过",
+      "checklist": "审核/R1_审核清单.md",
+      "comments": [
+        {
+          "item": "整体结论",
+          "human_comment": "",
+          "verdict": "通过",
+          "ai_action": "已导入原始人工反馈；具体修订尚未执行",
+          "resolved": false,
+          "feedback_id": "6fc0a588-621c-407e-aa2d-aa611b80a8e5"
+        }
+      ],
+      "version": "v2",
+      "reviewer": "徐文浩",
+      "date": "2026-10-26",
+      "ai_summary": [],
+      "notes": [],
+      "history": [
+        {
+          "id": "R1",
+          "name": "一级测试点评审",
+          "conclusion": "未审核",
+          "checklist": "审核/R1_审核清单.md",
+          "comments": [
+            {
+              "item": "整体结论",
+              "human_comment": "",
+              "verdict": "通过",
+              "ai_action": "已导入原始人工反馈；具体修订尚未执行",
+              "resolved": false,
+              "feedback_id": "6fc0a588-621c-407e-aa2d-aa611b80a8e5"
+            }
+          ],
+          "version": "v2",
+          "reviewer": "",
+          "date": "",
+          "ai_summary": [],
+          "notes": [
+            "新版一级目标待评审；旧版结论不继承"
+          ]
+        }
+      ],
+      "human_comment": "",
+      "content_signature": "72b55cbac5c6e1d6d4e56796b9463d7256f72c38d9229346e9223b6d52f975cf",
+      "item_reviews": [
+        {
+          "id": "R1-01",
+          "title": "一级目标是否覆盖本轮业务范围且粒度清楚",
+          "verdict": "",
+          "comment": ""
+        },
+        {
+          "id": "R1-02",
+          "title": "具体分支是否保留且没有冒充已确认二级点",
+          "verdict": "",
+          "comment": ""
+        },
+        {
+          "id": "R1-03",
+          "title": "待确认策略与适用性是否影响当前目标",
+          "verdict": "",
+          "comment": ""
+        }
+      ],
+      "imported_feedback_ids": [
+        "6fc0a588-621c-407e-aa2d-aa611b80a8e5"
+      ]
+    },
+    {
+      "id": "R2",
+      "name": "二级测试点纠查",
+      "conclusion": "未审核",
+      "checklist": "审核/R2_审核清单.md",
+      "comments": [],
+      "version": "",
+      "reviewer": "",
+      "date": "",
+      "ai_summary": [],
+      "notes": [
+        "尚未提交该下游阶段"
+      ]
+    },
+    {
+      "id": "R3",
+      "name": "典型用例评审",
+      "conclusion": "未审核",
+      "checklist": "审核/R3_审核清单.md",
+      "comments": [],
+      "version": "",
+      "reviewer": "",
+      "date": "",
+      "ai_summary": [],
+      "notes": [
+        "尚未提交该下游阶段"
+      ]
+    },
+    {
+      "id": "R4",
+      "name": "批量用例纠查",
+      "conclusion": "未审核",
+      "checklist": "审核/R4_审核清单.md",
+      "comments": [],
+      "version": "",
+      "reviewer": "",
+      "date": "",
+      "ai_summary": [],
+      "notes": [
+        "尚未提交该下游阶段"
+      ]
+    }
+  ],
+  "open_issues": [
+    {
+      "id": "G01",
+      "description": "目标为BBA3.3.0；Help为235.0.4_Beta；历史缺陷跨VB235v、VX231v、VX800v、VB435v和Phase。",
+      "status": "待确认"
+    },
+    {
+      "id": "G02",
+      "description": "报告合并结果第57/62/97/121行的用例描述要求AAAA/删除旧A，但第62行修复方案与Bug1304139 c3为DS-Lite导出IPv6字面地址；Phase7优化未证实当前合入。",
+      "status": "待确认"
+    },
+    {
+      "id": "G03",
+      "description": "状态示例只有7条边；S2合并WAN IPv6/PD；T07重建成功却到拨号中；失败、取消、重试上限未画。组合流程是AI推导。",
+      "status": "待确认"
+    },
+    {
+      "id": "G04",
+      "description": "原生IPv6图仍标AFTR；第2图IPv6地址却标IPv4；第4图5000请求/6000响应不一致；第5/7图WG请求UDP而响应标TCP；fe80隧道地址用于跨链路及NAT66需要确认；PPT请求/应答端口有1234/2234冲突。",
+      "status": "待确认"
+    },
+    {
+      "id": "G05",
+      "description": "只取得151条Help与JS，没有DeviceModules菜单catalog；采集版本不同；历史矩阵无本轮审核结论。",
+      "status": "待确认"
+    },
+    {
+      "id": "G06",
+      "description": "Windows/WG/OpenVPN版本、三条ISP/AFTR、SIP服务端、电话端点及可用性未确认。",
+      "status": "待确认"
+    },
+    {
+      "id": "G07",
+      "description": "没有本轮VPN吞吐、语音丢包/抖动、重拨/重连时限、稳定窗口、容量、持久化规则。",
+      "status": "待确认"
+    },
+    {
+      "id": "G08",
+      "description": "报告有用例ID及漏测点评，未提供正文；邮件/报告额外Bug ID没有独立快照；原快照的远端附件非本地完整正文。",
+      "status": "待确认"
+    },
+    {
+      "id": "G09",
+      "description": "DUT本机SIP和LAN软电话ALG职责不同；原图没有Voice专用拓扑；正式SIP/RTP约定与当前注册协议支持未完整提供。",
+      "status": "待确认"
+    }
+  ],
+  "final": {}
+}

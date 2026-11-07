@@ -1,0 +1,231 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="ChatGPT" pages="1"><diagram name="DSLITE+VPN Server via IPv6" id="DIHLIz1fUyE8h52z8-HV">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="200" pageHeight="320" math="0" shadow="0">
+      <root>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-0" />
+        <mxCell id="V02goq1gBQJFdP2qEUOd-1" parent="V02goq1gBQJFdP2qEUOd-0" />
+        <mxCell id="V02goq1gBQJFdP2qEUOd-5" device="AFTR Server" parent="V02goq1gBQJFdP2qEUOd-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;swimlaneFillColor=#ffffff;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;fillColor=#d5e8d4;strokeColor=#82b366;" value="AFTR Server" vertex="1">
+          <mxGeometry height="1080" width="351" x="1030" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-6" interface="dslite" parent="V02goq1gBQJFdP2qEUOd-5" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="转发IPv6报文" vertex="1">
+          <mxGeometry height="105" width="210" x="70.5" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-13" interface="dslite" parent="V02goq1gBQJFdP2qEUOd-5" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="④转发IPv6报文" vertex="1">
+          <mxGeometry height="105" width="210" x="70.5" y="326.5" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-29" interface="dslite" parent="V02goq1gBQJFdP2qEUOd-5" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="④转发IPv6报文" vertex="1">
+          <mxGeometry height="105" width="210" x="70.5" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-42" interface="dslite" parent="V02goq1gBQJFdP2qEUOd-5" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e8088;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑧转发IPv6报文" vertex="1">
+          <mxGeometry height="105" width="210" x="70.5" y="513" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-52" interface="dslite" parent="V02goq1gBQJFdP2qEUOd-5" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0cee2;strokeColor=#56517e;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑧转发IPv6报文" vertex="1">
+          <mxGeometry height="105" width="210" x="70.5" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-2" device="DUT / B4" parent="V02goq1gBQJFdP2qEUOd-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#fff2cc;swimlaneFillColor=#ffffff;strokeColor=#d6b656;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="DUT / B4" vertex="1">
+          <mxGeometry height="1080" width="381" x="500" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-3" encapsulation="IPv4-in-IPv6" interface="dslite" parent="V02goq1gBQJFdP2qEUOd-2" semanticType="encapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;labelPosition=center;verticalLabelPosition=middle;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;&lt;b style=&quot;&quot;&gt;VPN Server&lt;/b&gt;&lt;/font&gt;&lt;div&gt;Listening at [2022::1:d900:e9cc:97e3:2186]:51820&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="940" width="250" x="63" y="70" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-17" parent="V02goq1gBQJFdP2qEUOd-2" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="⑤VPN隧道解密后，还原&lt;span style=&quot;font-size: 13px;&quot;&gt;IPv4 HTTP GET&lt;/span&gt;&lt;div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[VPN Client IPv4 Tunnel Adderss]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[LAN PC IPv4 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;5000→80&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;HTTP GET&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="210" x="83" y="212.25" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-32" parent="V02goq1gBQJFdP2qEUOd-2" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#ffe6cc;strokeColor=#d79b00;" value="⑤隧道解密后，还原&lt;span style=&quot;font-size: 13px;&quot;&gt;IPv6 HTTP GET&lt;/span&gt;&lt;div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[VPN Client IPv6 Tunnel Adderss]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[LAN PC IPv6 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;5001→80&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;HTTP GET&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="210" x="83" y="613" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-37" parent="V02goq1gBQJFdP2qEUOd-2" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#b0e3e6;strokeColor=#0e8088;" value="⑦VPN隧道加密IPv4 HTTP Respnose后，&lt;span style=&quot;font-size: 13px;&quot;&gt;通过IPv6发送给VPN Client&lt;/span&gt;&lt;div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;div&gt;[VPN Server IPv6 Address]&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[VPN Client IPv6 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;51820→6000&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;经过隧道加密的&lt;span style=&quot;background-color: transparent;&quot;&gt;IPv4 HTTP response&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="180" width="210" x="83" y="399" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-49" parent="V02goq1gBQJFdP2qEUOd-2" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#d0cee2;strokeColor=#56517e;" value="⑦VPN隧道加密IPv6 HTTP Respnose后，&lt;span style=&quot;font-size: 13px;&quot;&gt;通过IPv6发送给VPN Client&lt;/span&gt;&lt;div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;div&gt;[VPN Server IPv6 Address]&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[VPN Client IPv6 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;51820→6001&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;经过隧道加密的&lt;span style=&quot;background-color: transparent;&quot;&gt;IPv6 HTTP response&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="180" width="210" x="83" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-8" device="Internet / DNS" parent="V02goq1gBQJFdP2qEUOd-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#e1d5e7;swimlaneFillColor=#ffffff;strokeColor=#9673a6;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="VPN Client" vertex="1">
+          <mxGeometry height="1080" width="640" x="1490" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-28" edge="1" parent="V02goq1gBQJFdP2qEUOd-8" source="V02goq1gBQJFdP2qEUOd-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ik-3QHg5j3bkn62RVROP-1" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-28" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="访问IPv6地址" vertex="1">
+          <mxGeometry relative="1" x="-0.0905" y="-2" as="geometry">
+            <mxPoint x="1" y="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-9" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="①建立与VPN Server的IPv6连接，VPN Connected&lt;div&gt;配置VPN隧道虚拟网卡的IP地址&lt;/div&gt;&lt;div&gt;IPv4:10.0.8.25/32&lt;/div&gt;&lt;div&gt;IPv6: fe80:1869:45ee:9364::1a/128&lt;/div&gt;" vertex="1">
+          <mxGeometry height="105" width="222" x="209" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-11" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="③将此请求经由隧道加密后，通过IPv6发送给VPN Server;&lt;div&gt;IP层&lt;/div&gt;&lt;div&gt;[VPN Client IPv6 Address]&lt;/div&gt;&lt;div&gt;→&lt;/div&gt;&lt;div&gt;[VPN Server IPv6 Address]&lt;/div&gt;&lt;div&gt;UDP层：&lt;/div&gt;&lt;div&gt;6000→51820&lt;/div&gt;&lt;div&gt;应用层：&lt;/div&gt;&lt;div&gt;经过隧道加密的&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;IPv4 HTTP GET&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="180" width="270" x="30" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-19" edge="1" parent="V02goq1gBQJFdP2qEUOd-8" source="wlXbqMNHHFp9FPJJGfoy-18" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-18" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="②发起IPv4 HTTP GET，访问样机LAN侧PC IPv4 HTTP Server&lt;div&gt;IP层&lt;/div&gt;&lt;div&gt;[VPN Client IPv4 Tunnel Adderss]&lt;/div&gt;&lt;div&gt;→&lt;/div&gt;&lt;div&gt;[LAN PC IPv4 Address]&lt;/div&gt;&lt;div&gt;TCP层：&lt;/div&gt;&lt;div&gt;5000→80&lt;/div&gt;&lt;div&gt;应用层：&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;HTTP GET&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="270" x="30" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-21" edge="1" parent="V02goq1gBQJFdP2qEUOd-8" source="V02goq1gBQJFdP2qEUOd-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.513;entryY=-0.002;entryDx=0;entryDy=0;entryPerimeter=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ik-3QHg5j3bkn62RVROP-0" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="访问IPv4地址" vertex="1">
+          <mxGeometry relative="1" x="-0.0161" y="-2" as="geometry">
+            <mxPoint x="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-25" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="③将此请求经由隧道加密后，通过IPv6发送给VPN Server;&lt;div&gt;IP层&lt;/div&gt;&lt;div&gt;[VPN Client IPv6 Address]&lt;/div&gt;&lt;div&gt;→&lt;/div&gt;&lt;div&gt;[VPN Server IPv6 Address]&lt;/div&gt;&lt;div&gt;UDP层：&lt;/div&gt;&lt;div&gt;6001→51820&lt;/div&gt;&lt;div&gt;应用层：&lt;/div&gt;&lt;div&gt;经过隧道加密的&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;IPv6 HTTP GET&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="180" width="270" x="350" y="439" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-26" edge="1" parent="V02goq1gBQJFdP2qEUOd-8" source="wlXbqMNHHFp9FPJJGfoy-27" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-25">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-27" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="②发起IPv6 HTTP GET，访问样机LAN侧PC IPv6 HTTP Server&lt;div&gt;IP层&lt;/div&gt;&lt;div&gt;[VPN Client IPv6 Tunnel Adderss]&lt;/div&gt;&lt;div&gt;→&lt;/div&gt;&lt;div&gt;[LAN PC IPv6 Address]&lt;/div&gt;&lt;div&gt;TCP层：&lt;/div&gt;&lt;div&gt;5001→80&lt;/div&gt;&lt;div&gt;应用层：&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;HTTP GET&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="270" x="350" y="210" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-44" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#b0e3e6;strokeColor=#0e8088;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="&lt;span style=&quot;font-size: 12px;&quot;&gt;⑨VPN隧道解密后，还原&lt;/span&gt;IPv4 HTTP Response&lt;div style=&quot;font-size: 12px;&quot;&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[LAN PC IPv4 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;div&gt;[VPN Client IPv4 Tunnel Adderss]&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;80→5000&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;HTTP Response&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="270" x="30" y="658" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-55" parent="V02goq1gBQJFdP2qEUOd-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d0cee2;strokeColor=#56517e;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="&lt;span style=&quot;font-size: 12px;&quot;&gt;⑨VPN隧道解密后，还原&lt;/span&gt;IPv6 HTTP Response&lt;div style=&quot;font-size: 12px;&quot;&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[LAN PC IPv6 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;div&gt;[VPN Client IPv6 Tunnel Adderss]&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;80→5001&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;HTTP Response&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="170" width="270" x="30" y="879" as="geometry" />
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-12" edge="1" flow="request" parent="V02goq1gBQJFdP2qEUOd-1" semanticType="transition" source="V02goq1gBQJFdP2qEUOd-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=classic;endFill=1;labelBackgroundColor=#ffffff;entryX=0;entryY=0.5;entryDx=0;entryDy=0;startArrow=openThin;startFill=0;" target="V02goq1gBQJFdP2qEUOd-9" value="IPv6">
+          <mxGeometry relative="1" x="0.0163" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1440" y="287.5" />
+              <mxPoint x="1440" y="232.5" />
+            </Array>
+            <mxPoint x="1081" y="320.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="V02goq1gBQJFdP2qEUOd-17" parent="V02goq1gBQJFdP2qEUOd-1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=36;fontStyle=1" value="DSLITE拨号样机作为IPv6 VPN Server，WAN侧VPN Client 访问样机LAN侧PC IPv4和IPv6 HTTP Server" vertex="1">
+          <mxGeometry height="80" width="1730" x="250" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="f-CUoI9GydZIaZch9_N--0" device="LAN Client" parent="V02goq1gBQJFdP2qEUOd-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8cecc;swimlaneFillColor=#ffffff;strokeColor=#b85450;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="LAN PC" vertex="1">
+          <mxGeometry height="1080" width="260" x="90" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="f-CUoI9GydZIaZch9_N--1" packet="1" parent="f-CUoI9GydZIaZch9_N--0" protocol="IPv4 UDP" semanticType="packet_stage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="&lt;font style=&quot;font-size: 19px;&quot;&gt;&lt;b&gt;IPv6 HTTP Server&lt;/b&gt;&lt;/font&gt;&lt;div&gt;Listening at [2021::3501:11e4:c475:1dd4:e047]:80&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="277" width="232.5" x="10" y="710" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-12" packet="1" parent="f-CUoI9GydZIaZch9_N--0" protocol="IPv4 UDP" semanticType="packet_stage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="&lt;font style=&quot;font-size: 19px;&quot;&gt;&lt;b&gt;IPv4 HTTP Server&lt;/b&gt;&lt;/font&gt;&lt;div&gt;Listening at&amp;nbsp;&lt;/div&gt;&lt;div&gt;192.168.1.100:80&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="244.5" width="232.5" x="10" y="170" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-39" parent="f-CUoI9GydZIaZch9_N--0" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#b0e3e6;strokeColor=#0e8088;" value="⑥回复IPv4 HTTP Respnose&lt;div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[LAN PC IPv4 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;div&gt;[VPN Client IPv4 Tunnel Adderss]&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;80→5000&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;HTTP response&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="206.25" x="23.12" y="255.5" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-48" parent="f-CUoI9GydZIaZch9_N--0" style="rounded=1;whiteSpace=wrap;html=1;roundedPerimeter=1;fillColor=#d0cee2;strokeColor=#56517e;" value="⑥回复IPv6 HTTP Respnose&lt;div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;IP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;[LAN PC IPv6 Address]&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;→&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;div&gt;[VPN Client IPv6 Tunnel Adderss]&lt;/div&gt;&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;TCP层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;80→5001&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;应用层：&lt;/div&gt;&lt;div style=&quot;font-size: 13px;&quot;&gt;&lt;span style=&quot;background-color: transparent;&quot;&gt;HTTP response&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="206.25" x="23.120000000000005" y="817" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-9" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="V02goq1gBQJFdP2qEUOd-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;strokeWidth=2;fillColor=#dae8fc;strokeColor=#6c8ebf;startArrow=classic;startFill=1;entryX=1.005;entryY=0.105;entryDx=0;entryDy=0;entryPerimeter=0;" target="V02goq1gBQJFdP2qEUOd-3">
+          <mxGeometry relative="1" x="-0.0421" as="geometry">
+            <mxPoint x="810" y="284.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-10" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-9" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="0.0293" y="-3" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-15" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="wlXbqMNHHFp9FPJJGfoy-13">
+          <mxGeometry relative="1" x="-0.8483" as="geometry">
+            <mxPoint x="1320" y="440" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-20" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-15" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="-0.0499" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-16" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-17">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-24" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-16" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="-0.0293" y="1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-22" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-17" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-23" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-22" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv4" vertex="1">
+          <mxGeometry relative="1" x="-0.0155" y="-2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-33" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-29" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-32">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-36" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-33" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="0.0366" y="-4" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-34" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-32" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="f-CUoI9GydZIaZch9_N--1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-35" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-34" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="0.085" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-40" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-39" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-37">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-41" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-37" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;defaultLabelBackgroundColor=page;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="wlXbqMNHHFp9FPJJGfoy-42">
+          <mxGeometry relative="1" x="-0.0682" as="geometry">
+            <mxPoint x="1099.9999999999995" y="629.8421052631579" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-43" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-41" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="0.1399" y="-5" as="geometry">
+            <mxPoint x="1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-45" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-44">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-58" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-45" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="-0.0184" y="3" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-46" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-25" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-29">
+          <mxGeometry relative="1" x="0.0927" as="geometry">
+            <Array as="points">
+              <mxPoint x="1975" y="975" />
+              <mxPoint x="1430" y="975" />
+              <mxPoint x="1430" y="872.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-47" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-46" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="0.6934" y="-2" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-50" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.021;entryY=0.559;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-49">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-51" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-50" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="-0.0035" y="-6" as="geometry">
+            <mxPoint x="-3" y="4" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-53" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-49" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-52">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-54" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-53" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="-0.0158" y="4" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-56" edge="1" parent="V02goq1gBQJFdP2qEUOd-1" source="wlXbqMNHHFp9FPJJGfoy-52" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;" target="wlXbqMNHHFp9FPJJGfoy-55">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="wlXbqMNHHFp9FPJJGfoy-57" connectable="0" parent="wlXbqMNHHFp9FPJJGfoy-56" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="0.4414" y="-1" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  </mxfile>

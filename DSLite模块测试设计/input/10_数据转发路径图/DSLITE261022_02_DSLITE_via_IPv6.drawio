@@ -1,0 +1,96 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="ChatGPT" pages="1"><diagram name="DSLITE via IPv6" id="nYhZrMImerjdYBcSkChf">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1000" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-0" />
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-1" parent="_PblzVsKqZL7Iyv7B8EP-0" />
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-2" device="DUT / B4" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="DUT / B4" vertex="1">
+          <mxGeometry height="680" width="341" x="501" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-3" encapsulation="IPv4-in-IPv6" interface="dslite" parent="_PblzVsKqZL7Iyv7B8EP-2" semanticType="encapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;labelPosition=center;verticalLabelPosition=middle;" value="②转发IPv6报文" vertex="1">
+          <mxGeometry height="90" width="159" x="81" y="142.51" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-4" interface="ppp1" parent="_PblzVsKqZL7Iyv7B8EP-2" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑥转发IPv6报文" vertex="1">
+          <mxGeometry height="98" width="210" x="55.5" y="529.5" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-5" device="AFTR Server" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="AFTR Server" vertex="1">
+          <mxGeometry height="680" width="490" x="992" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-6" interface="dslite" parent="_PblzVsKqZL7Iyv7B8EP-5" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="③转发IPv6报文" vertex="1">
+          <mxGeometry height="105" width="210" x="160" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-7" encapsulation="IPv4-in-IPv6" parent="_PblzVsKqZL7Iyv7B8EP-5" semanticType="encapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑤转发IPv6报文" vertex="1">
+          <mxGeometry height="100" width="210" x="160" y="527.5" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-8" device="Internet / DNS" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="Internet / DNS Server" vertex="1">
+          <mxGeometry height="680" width="320" x="1590" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-9" parent="_PblzVsKqZL7Iyv7B8EP-8" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="④[2001:4860:4860::8888]:53&lt;div&gt;DNS 服务器收包&lt;/div&gt;" vertex="1">
+          <mxGeometry height="90" width="185" x="98.5" y="142.5" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-10" packet="4" parent="_PblzVsKqZL7Iyv7B8EP-8" semanticType="packet_stage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="④ DNS 回包&lt;br&gt;[2001:4860:4860::8888]:53&lt;br&gt;→ [2021::3501:11e4:c475:1dd4:e047]:5000" vertex="1">
+          <mxGeometry height="105" width="238" x="72" y="525" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-11" edge="1" flow="request" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="transition" source="_PblzVsKqZL7Iyv7B8EP-3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="_PblzVsKqZL7Iyv7B8EP-6" value="IPv6">
+          <mxGeometry relative="1" x="-0.1299" as="geometry">
+            <mxPoint x="-1" as="offset" />
+            <Array as="points">
+              <mxPoint x="671" y="323" />
+              <mxPoint x="671" y="323" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-12" edge="1" flow="request" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="transition" source="_PblzVsKqZL7Iyv7B8EP-6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="_PblzVsKqZL7Iyv7B8EP-9" value="IPv6">
+          <mxGeometry relative="1" x="0.3048" y="-2" as="geometry">
+            <mxPoint y="1" as="offset" />
+            <mxPoint x="1081" y="320.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-13" edge="1" flow="response" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="transition" source="_PblzVsKqZL7Iyv7B8EP-9" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="_PblzVsKqZL7Iyv7B8EP-10" value="DNS 应答">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-14" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="coverage_note" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#fff8e3;strokeColor=#dbc37d;spacingLeft=14;fontSize=12;" value="读图方法：蓝色为请求路径（左→右），橙色为回包路径（右→左）。箭头全部连接到真实 mxCell 顶点；设备内部元素以设备为 parent。" vertex="1">
+          <mxGeometry height="100" width="1760" x="90" y="858" as="geometry" />
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-15" edge="1" flow="response" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="transition" source="_PblzVsKqZL7Iyv7B8EP-10" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="_PblzVsKqZL7Iyv7B8EP-7" value="IPv6">
+          <mxGeometry relative="1" x="-0.344" y="2" as="geometry">
+            <mxPoint y="1" as="offset" />
+            <mxPoint x="961" y="708.3" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-16" edge="1" flow="response" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="transition" source="_PblzVsKqZL7Iyv7B8EP-7" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="_PblzVsKqZL7Iyv7B8EP-4" value="IPv6">
+          <mxGeometry relative="1" x="0.123" y="3" as="geometry">
+            <mxPoint x="1" y="-1" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="_PblzVsKqZL7Iyv7B8EP-17" parent="_PblzVsKqZL7Iyv7B8EP-1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=36;" value="DSLITE拨号LAN PC访问IPv6网络拓扑图" vertex="1">
+          <mxGeometry height="50" width="980" x="465" y="43" as="geometry" />
+        </mxCell>
+        <mxCell id="pgC82R4g8DJ1rk07Zseo-0" device="LAN Client" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="LAN Client" vertex="1">
+          <mxGeometry height="680" width="330" x="21" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="pgC82R4g8DJ1rk07Zseo-1" packet="1" parent="pgC82R4g8DJ1rk07Zseo-0" protocol="IPv4 UDP" semanticType="packet_stage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="① DNS 请求&lt;br&gt;IPv4 / UDP&lt;br&gt;[2021::3501:11e4:c475:1dd4:e047]:5000&lt;br&gt;→&amp;nbsp;&lt;div&gt;&lt;div&gt;[2001:4860:4860::8888]:53&lt;/div&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="110" width="238" x="30" y="132.51" as="geometry" />
+        </mxCell>
+        <mxCell id="pgC82R4g8DJ1rk07Zseo-2" packet="6" parent="pgC82R4g8DJ1rk07Zseo-0" semanticType="packet_stage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑦DNS 应答到达&lt;div&gt;[2001:4860:4860::8888]:53&lt;br&gt;→ [2021::3501:11e4:c475:1dd4:e047]:5000&lt;/div&gt;" vertex="1">
+          <mxGeometry height="120" width="238" x="39" y="518.5" as="geometry" />
+        </mxCell>
+        <mxCell id="pgC82R4g8DJ1rk07Zseo-3" edge="1" parent="_PblzVsKqZL7Iyv7B8EP-1" source="pgC82R4g8DJ1rk07Zseo-1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;defaultLabelBackgroundColor=page;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=2;" target="_PblzVsKqZL7Iyv7B8EP-3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="TYwUuH9IWEnZERx6-8nz-0" connectable="0" parent="pgC82R4g8DJ1rk07Zseo-3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;defaultLabelBackgroundColor=page;" value="IPv6" vertex="1">
+          <mxGeometry relative="1" x="-0.3333" y="3" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="TYwUuH9IWEnZERx6-8nz-1" edge="1" flow="response" parent="_PblzVsKqZL7Iyv7B8EP-1" semanticType="transition" source="_PblzVsKqZL7Iyv7B8EP-4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="pgC82R4g8DJ1rk07Zseo-2" value="IPv6">
+          <mxGeometry relative="1" x="0.123" y="3" as="geometry">
+            <mxPoint x="1" y="-1" as="offset" />
+            <mxPoint x="615" y="560" as="sourcePoint" />
+            <mxPoint x="200" y="561" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  </mxfile>

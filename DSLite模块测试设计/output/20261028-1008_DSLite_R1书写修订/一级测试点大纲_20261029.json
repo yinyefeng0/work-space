@@ -1,0 +1,75 @@
+{
+  "title": "DSLite 一级测试点 · v2-r1-text1",
+  "children": [
+    {
+      "title": "设置 DS-Lite 后，设备能成功连接并上网",
+      "point_id": "L1-001",
+      "explanation": "给 DS-Lite 选择可用的 IPv6 承载连接后，设备还要获得有效地址、找到 AFTR 并建好隧道。WAN Connection 应符合已连接、非桥接等既有条件；Configuration Type 的 Auto/Manual 切换要作用到运行状态。评审关注配置、接入和通流是否一致。具体参数、失败反馈和目标固件适用性仍按原缺口核对。"
+    },
+    {
+      "title": "设备显示的联网、DNS 和时间状态准确",
+      "point_id": "L1-002",
+      "explanation": "联网检测、DNS 解析和时间同步支撑后续业务。某个连接显示就绪，还需要用真实查询和 Time Settings 的同步结果核对。IPv4 与 IPv6、LAN 请求与设备本机请求分别观察；原有 DNS 就绪时序、检测出口和自动校时条件继续保留。"
+    },
+    {
+      "title": "LAN 设备的数据能到达正确网络并收到回复",
+      "point_id": "L1-003",
+      "explanation": "设备要把 LAN 数据送到正确出口，并把回复交回原终端。原生 IPv6 与 DS-Lite 的封装职责不同，B4 和 AFTR 又分别承担不同处理。Routing Table 及实际报文应能解释业务路径，防止选错出口、丢失回程或串到其他 B4。原图的端口、协议和 NAT66 疑点继续待确认。"
+    },
+    {
+      "title": "VPN 配置能正确导出、导入并成功连接",
+      "point_id": "L1-004",
+      "explanation": "配置文件和二维码提供客户端建连所需参数。这里要把导出、导入和实际握手连起来看：文件里的地址及端口应完整，错误操作应能退出。涉及 OpenVPN 的 Service Type、Service Port，以及不同配置中的 Endpoint Address/Endpoint Port 时，分别沿用对应 Help 名称；不同协议及入口的能力仍按本轮支持范围判断。"
+    },
+    {
+      "title": "远程用户只能访问 VPN 允许的网络和设备",
+      "point_id": "L1-005",
+      "explanation": "设备作为 VPN Server 时，应让远端访问被授权的资源，并按规则拒绝受限目标。OpenVPN 与 Wireguard VPN 的 Client Access 选项要与实际访问范围一致；本机监听端口和 LAN 主机的放行规则分别观察。AFTR 缺少映射时的 IPv4 入站限制不能直接归为设备故障。"
+    },
+    {
+      "title": "指定设备通过 VPN 访问目标网络，其他设备按原线路上网",
+      "point_id": "L1-006",
+      "explanation": "VPN Client 为选定 LAN 终端使用远端 VPN。Device List 的变化应影响相应终端，未选终端和设备本机业务的作用范围要单独核对。用 DNS 应答、真实业务与两端报文判断策略和加密是否生效，并保留原有 IPv4/IPv6、TCP/UDP 及解绑条件。"
+    },
+    {
+      "title": "DDNS 域名能更新为设备当前可用的地址",
+      "point_id": "L1-007",
+      "explanation": "DDNS 用于让域名反映当前应发布的地址。在 Dynamic DNS Settings 保存或切换配置后，需要核对更新任务真正使用的账号、出口和服务端记录。通过 IPv6 发送更新与发布 AAAA 记录是不同结果，供应商能力和旧记录处理继续按原证据限定。"
+    },
+    {
+      "title": "用 DDNS 域名连接 VPN 时，能找到正确地址并连通",
+      "point_id": "L1-008",
+      "explanation": "域名更新后，VPN Client 还要选到可达的地址才能建立连接。保留旧 A、新 AAAA 和 IPv6 字面地址等既有条件，分别检查解析选择、配置内容及实际握手。Dynamic DNS Settings 返回更新成功不足以单独证明 Endpoint 可达；当前采用哪种产品策略仍保留原有待确认项。"
+    },
+    {
+      "title": "电话账号能通过指定网络接口成功注册",
+      "point_id": "L1-009",
+      "explanation": "Telephone Numbers 的账号需要通过有效接口向 SIP 服务器登记，并按配置续约或重试。Bound Interface 决定应观察的出口，Registry Expiration Time、Registry Retry Interval 与 SIP Keep Alive Interval 各有不同作用。要用 REGISTER 和响应核对账号状态；voice_advance 与 voice_basic 的适用性不因同名而自动等同。"
+    },
+    {
+      "title": "电话接通后双方都能听到声音，访问规则也生效",
+      "point_id": "L1-010",
+      "explanation": "账号注册完成后，还要通过通话检查双方能否收到媒体。Telephone Numbers 中 DSCP for SIP and for RTP 的标记、访问限制及已支持呼叫功能分别观察。设备本机 SIP 与 LAN SIP ALG 的处理对象不同；原有媒体中继、地址协商和质量门限缺口继续保留。"
+    },
+    {
+      "title": "隧道传输大小不同的数据时，内容完整且连接正常",
+      "point_id": "L1-011",
+      "explanation": "隧道封装、分片和加速会改变报文的传送方式，业务内容仍应完整到达并返回。比较学习前后、小包与大响应、正常片序与逆序片段，定位持续断流和重组问题。实际 MTU 取当前路径，吞吐、稳定窗口和错误恢复时限不采用无来源的固定值。"
+    },
+    {
+      "title": "网络中断或地址变化后，相关服务能恢复",
+      "point_id": "L1-012",
+      "explanation": "WAN 变化会影响域名发布、VPN 连接地址及 SIP 注册等多个依赖。分别检查旧状态怎样退出、新状态怎样建立，以及每项业务是否恢复。旧连接和新连接、不同故障触发继续独立保留；某一业务恢复不能代替其他业务的结果，恢复时限仍待确认。"
+    },
+    {
+      "title": "同时使用 VPN、DDNS 和电话时，各项服务都能正常工作",
+      "point_id": "L1-013",
+      "explanation": "多个业务同时使用设备和线路资源，启动顺序或更新事件可能影响其他服务。评审要确认这些组合仍各有独立观察：VPN 的内层访问、DDNS 的实际记录、SIP 注册及双向媒体。原有质量、吞吐和资源门限继续待确认，不用一个正常页面概括全部结果。"
+    },
+    {
+      "title": "重启或恢复备份后，配置和相关服务能正常恢复",
+      "point_id": "L1-014",
+      "explanation": "配置能保存并不等于重启后能恢复业务。Reboot 后要按网络和服务依赖核对实际结果；使用 Backup & Restore 时，还需确认哪些对象属于支持的恢复范围。跨型号或跨版本迁移能力继续保留待确认，已有备份文件不能单独作为恢复成功的证明。"
+    }
+  ]
+}

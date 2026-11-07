@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="ChatGPT" pages="1"><diagram id="page127" name="DSLITE+DDNS via IPv4">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1000" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v130" device="DUT / B4" parent="1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="DUT / B4" vertex="1">
+          <mxGeometry height="680" width="520" x="119" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="v135" encapsulation="IPv4-in-IPv6" interface="dslite" parent="v130" semanticType="encapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;labelPosition=center;verticalLabelPosition=middle;" value="① dslite 封装&lt;br&gt;外层 IPv6：&lt;br&gt;2022::1:d900:e9cc:97e3:2186&lt;br&gt;→ 2040::2&lt;div&gt;内层 IPv4：&lt;/div&gt;&lt;div&gt;192.168.1.1→IPv4 update address&lt;/div&gt;&lt;div&gt;TCP层：&lt;/div&gt;&lt;div&gt;5000→443&lt;/div&gt;&lt;div&gt;应用层：&lt;/div&gt;&lt;div&gt;携带上报的样机WAN口IPv4+IPv6地址,dslite没有IPv4地址，只上报IPv6地址&lt;/div&gt;" vertex="1">
+          <mxGeometry height="203.75" width="215" x="152.5" y="85.63" as="geometry" />
+        </mxCell>
+        <mxCell id="v142" interface="ppp1" parent="v130" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑧样机/B4 DS-Lite IPv6解封装，收到DDNS服务器回复的200 OK" vertex="1">
+          <mxGeometry height="98" width="210" x="145" y="526.25" as="geometry" />
+        </mxCell>
+        <mxCell id="v131" device="AFTR Server" parent="1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="AFTR Server" vertex="1">
+          <mxGeometry height="680" width="680" x="714" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="v136" interface="dslite" parent="v131" semanticType="decapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="②AFTR / dslite&lt;br&gt;IPv6 解封装&lt;br&gt;恢复内层 IPv4" vertex="1">
+          <mxGeometry height="105" width="210" x="25" y="135" as="geometry" />
+        </mxCell>
+        <mxCell id="v137" parent="v131" private_ipv4="192.168.1.100" private_port="1234" public_ipv4="30.0.0.40" public_port="3234" semanticType="nat44" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="③ NAT44 实现端口和IP映射&lt;br&gt;192.168.1.1:5000&lt;br&gt;映射为30.0.0.40:6000" vertex="1">
+          <mxGeometry height="145" width="215" x="380" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="v156" parent="v131" semanticType="mapping_record" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#fff8e3;strokeColor=#dbc37d;spacingLeft=14;fontSize=12;" value="&lt;b&gt;NAT44 动态映射表&lt;/b&gt;&lt;br&gt;B4标识：DUT WAN IPv6&lt;div&gt;协议类型：TCP，&lt;/div&gt;&lt;div&gt;内部源地址和端口：192.168.1.1:5000&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;font-family: 等线; font-size: 8pt; font-weight: bold; background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;转换后的公网地址和端口：&lt;/span&gt;30.0.0.40:6000&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;font-family: 等线; font-size: 8pt; font-weight: bold; background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;目的地址和端口：&lt;/span&gt;&lt;span style=&quot;font-size: 13px; text-align: center;&quot;&gt;IPv4 update address:443&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="126" width="265" x="355" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="e157" edge="1" parent="v131" relation="writes_nat_mapping" semanticType="transition" source="v137" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v156" value="创建 / 记录">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v140" parent="v131" semanticType="reverse_nat44" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑥查 NAT44 映射表将30.0.0.40:6000反向映射为192.168.1.1:5000" vertex="1">
+          <mxGeometry height="105" width="215" x="380" y="522.75" as="geometry" />
+        </mxCell>
+        <mxCell id="e158" edge="1" parent="v131" relation="lookup_nat_mapping" semanticType="transition" source="v156" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v140" value="匹配 / 查询">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v141" encapsulation="IPv4-in-IPv6" parent="v131" semanticType="encapsulation" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑦ IPv4-in-IPv6 封装&lt;br&gt;外层 IPv6：&lt;br&gt;&amp;nbsp;2040::2→2022::1:d900:e9cc:97e3:2186&lt;br&gt;&lt;div&gt;内层 IPv4：&lt;/div&gt;&lt;div&gt;IPv4 update address→&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;192.168.1.1&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;TCP层：&lt;/span&gt;&lt;/div&gt;&lt;div&gt;443→5000&lt;/div&gt;" vertex="1">
+          <mxGeometry height="154.5" width="235" x="25" y="498" as="geometry" />
+        </mxCell>
+        <mxCell id="e152" edge="1" flow="response" parent="v131" semanticType="transition" source="v140" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v141" value="反向NAT后IPv4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v132" device="Internet / DNS" parent="1" semanticType="device" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="Internet / DDNS" vertex="1">
+          <mxGeometry height="680" width="320" x="1495" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="v138" parent="v132" semanticType="dns_server" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e8f4fe;strokeColor=#3684ba;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="④30.0.0.40:6000→IPv4 update address:443&lt;br&gt;DDNS 服务器收包后更新IP" vertex="1">
+          <mxGeometry height="90" width="185" x="67.5" y="142.5" as="geometry" />
+        </mxCell>
+        <mxCell id="v139" packet="4" parent="v132" semanticType="packet_stage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff1e7;strokeColor=#dc8651;strokeWidth=1.7;align=center;verticalAlign=middle;spacing=7;fontSize=13;" value="⑤ HTTP 回包200 OK&lt;br&gt;IPv4 update address:443&lt;br&gt;→ 30.0.0.40:6000" vertex="1">
+          <mxGeometry height="105" width="180.5" x="72" y="525" as="geometry" />
+        </mxCell>
+        <mxCell id="e147" edge="1" flow="request" parent="1" semanticType="transition" source="v135" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v136" value="IPv4-in-IPv6">
+          <mxGeometry relative="1" x="0.2977" y="2" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="684" y="300" />
+              <mxPoint x="684" y="300" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e148" edge="1" flow="request" parent="1" semanticType="transition" source="v136" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v137" value="IPv4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e149" edge="1" flow="request" parent="1" semanticType="transition" source="v137" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#196caa;fontSize=12;fontColor=#196caa;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v138" value="&amp;nbsp;NAT44 后 IPv4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e150" edge="1" flow="response" parent="1" semanticType="transition" source="v138" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v139" value="HTTP 应答">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v159" parent="1" semanticType="coverage_note" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#fff8e3;strokeColor=#dbc37d;spacingLeft=14;fontSize=12;" value="读图方法：蓝色为请求路径（左→右），橙色为回包路径（右→左）。箭头全部连接到真实 mxCell 顶点；设备内部元素以设备为 parent。" vertex="1">
+          <mxGeometry height="100" width="1760" x="99" y="835" as="geometry" />
+        </mxCell>
+        <mxCell id="e151" edge="1" flow="response" parent="1" semanticType="transition" source="v139" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v140" value="IPv4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e153" edge="1" flow="response" parent="1" semanticType="transition" source="v141" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d26722;fontSize=12;fontColor=#d26722;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v142" value="IPv4-in-IPv6">
+          <mxGeometry relative="1" x="-0.3103" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="QTkjFCpgqpTlK75l0IR8-2" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=36;" value="DSLITE拨号样机使用IPv4 Update URL更新DDNS域名" vertex="1">
+          <mxGeometry height="50" width="980" x="485" y="20" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  </mxfile>

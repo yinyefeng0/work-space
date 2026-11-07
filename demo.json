@@ -1,0 +1,60 @@
+{
+    "allow_partial": false,
+    "create_objs": [
+        {
+            "obj_path": "Device.LocalAgent.Subscription.",
+            "param_settings": [
+                {
+                    "param": "Alias",
+                    "value": "axwifi_push",
+                    "required": true
+                },
+                {
+                    "param": "Enable",
+                    "value": "1",
+                    "required": true
+                },
+                {
+                    "param": "ID",
+                    "value": "axwifi_push",
+                    "required": true
+                },
+                {
+                    "param": "NotifExpiration",
+                    "value": "0",
+                    "required": true
+                },
+                {
+                    "param": "NotifRetry",
+                    "value": "0",
+                    "required": true
+                },
+                {
+                    "param": "NotifType",
+                    "value": "Event",
+                    "required": true
+                },
+                {
+                    "param": "Persistent",
+                    "value": "1",
+                    "required": true
+                },
+                {
+                    "param": "Recipient",
+                    "value": "Device.LocalAgent.Controller.2",
+                    "required": true
+                },
+                {
+                    "param": "ReferenceList",
+                    "value": "Device.BulkData.Profile.[Name==axwifi].Push!",
+                    "required": true
+                },
+                {
+                    "param": "TimeToLive",
+                    "value": "0",
+                    "required": true
+                }
+            ]
+        }
+    ]
+}

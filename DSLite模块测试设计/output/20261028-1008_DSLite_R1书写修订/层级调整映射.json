@@ -1,0 +1,2020 @@
+[
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-001",
+    "legacy_title": "IPv6 Endpoint 方括号与配置可解析性",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-002",
+    "legacy_title": "IPv6 Endpoint 端口解析与空 WAN 地址处理",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-003",
+    "legacy_title": "WAN 已有 IPv6 而 DNS 尚未就绪时的引导判定",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-004",
+    "legacy_title": "IPv4 检测失败后的 IPv6 连通性检测",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-005",
+    "legacy_title": "M-Net 与 1&1 DS-Lite Profile 检测完成",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-006",
+    "legacy_title": "Vodafone 多 PD 无应答时的接入恢复",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-007"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-007",
+    "legacy_title": "多 PD 请求策略的固件差异",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-008"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-008",
+    "legacy_title": "修改已有 WAN 与新建 DS-Lite 的一致性",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-009"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-009",
+    "legacy_title": "PPP 无 MAC 与仅 PD 地址条件下的源地址可用性",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-010",
+      "REF-014"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-010",
+    "legacy_title": "手动 DS-Lite 的 IPv6 扩展头兼容",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-011"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-011",
+    "legacy_title": "旧 A 记录残留下 VPN Endpoint 的产品策略",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "BUG-012"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-012",
+    "legacy_title": "LAN RA 生命周期与原生 IPv6 连通性",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "BUG-013"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-013",
+    "legacy_title": "IPv4 动态与 DS-Lite 并存时的自动网关选择",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "BUG-014"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-014",
+    "legacy_title": "删除 IPv4 WAN 后 DS-Lite 默认路由接管",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "BUG-015"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-015",
+    "legacy_title": "DS-Lite 路由状态对 DDNS DNS 下发的影响",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "BUG-016"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-016",
+    "legacy_title": "WAN IPv6 /128 时路由建立及 AFTR 就绪",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-017"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-017",
+    "legacy_title": "DS-Lite 与其他地址族切换后的 DDNS 状态清理",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "BUG-018"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-018",
+    "legacy_title": "DDNS 使用 DNSv6 解析更新服务",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "BUG-019"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-019",
+    "legacy_title": "TP-Link DDNS 解析能力与远端地址族选择",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "BUG-020"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-020",
+    "legacy_title": "多 WAN 网关切回 Auto 后 DNS Relay 刷新",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-021"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-021",
+    "legacy_title": "联网检测探测接口与 DS-Lite 通路一致",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-022"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-022",
+    "legacy_title": "Mnet /128 下联网灯与 gateway 一致性",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-023"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-023",
+    "legacy_title": "未连接 EWAN 条目对 DNS 检测的干扰",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-024"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-024",
+    "legacy_title": "WG Client IPv4 外层的 UDP 加速与 MTU 关联",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-025"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-025",
+    "legacy_title": "WG Server IPv6 外层下的持续访问和加速风险",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "BUG-026"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-026",
+    "legacy_title": "VPN Client 绑定有线终端及远端管理并行稳定性",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-027"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-027",
+    "legacy_title": "DS-Lite 下行 L3 TTL 与加速学习后断流",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "BUG-028"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-028",
+    "legacy_title": "逆序 IPv4 分片重组后的稳定性与恢复",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "BUG-029"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-029",
+    "legacy_title": "DS-Lite 分片发生层与 UDP 回程可转发性",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "BUG-030",
+      "BUG-031"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-030",
+    "legacy_title": "DS-Lite 封装开销与 TCP MSS 网站可达性",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "BUG-032"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-031",
+    "legacy_title": "DS-Lite 下 IPv4 SIP 注册触发",
+    "primary_ids": [
+      "L1-009"
+    ],
+    "candidate_ids": [
+      "BUG-034"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-032",
+    "legacy_title": "DS-Lite 下 IPv6 SIP 注册触发",
+    "primary_ids": [
+      "L1-009"
+    ],
+    "candidate_ids": [
+      "BUG-035"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-033",
+    "legacy_title": "跨 ISP 切换时 Voice 账号重绑定与资源回收",
+    "primary_ids": [
+      "L1-009"
+    ],
+    "candidate_ids": [
+      "BUG-036"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-034",
+    "legacy_title": "IPv4 SIP 成功后的 SDP 与双向 RTP 可达性",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "BUG-037"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-035",
+    "legacy_title": "不支持 IPv6 的历史 OpenVPN 能力与导出反馈",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-039"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-036",
+    "legacy_title": "OpenVPN IPv6 导出异步完成与退出",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-040"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-037",
+    "legacy_title": "OpenVPN IPv4 导出错误反馈与页面解锁",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-041"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-038",
+    "legacy_title": "WG Server 内层 IPv6 策略路由与加密",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "BUG-042"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-039",
+    "legacy_title": "无原生 IPv4 WAN 时 VPN 导出就绪判断",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-043"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-040",
+    "legacy_title": "设备导入 IPv6/域名 Endpoint 的显示与转发",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "BUG-044"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-041",
+    "legacy_title": "VPN 绑定终端链路本地 DNS 请求的转发",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-045"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-042",
+    "legacy_title": "WG Client IPv4 Endpoint 的 TCP 与 UDP 通流",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-046"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-043",
+    "legacy_title": "WG Client 历史 IPv4 标题与 IPv6 根因的差异回归",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-047"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-044",
+    "legacy_title": "WG Client IPv6 业务的加密与旁路检查",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-048"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-045",
+    "legacy_title": "OpenVPN Client 绑定终端后的 DNSv6 规则",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "BUG-049"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-046",
+    "legacy_title": "DS-Lite 上线自动 NTP 同步与 VPN 时间依赖",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-052"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-047",
+    "legacy_title": "Purtel 下 NTP 域名的 DNSv6 解析",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "BUG-053"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-048",
+    "legacy_title": "重复 DHCPv6 上报时模式识别与配置幂等",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "BUG-054"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-049",
+    "legacy_title": "B4 周知 IPv4 地址的本地诊断",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "BUG-055"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-050",
+    "legacy_title": "B4 与 AFTR 的封装及职责边界",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "REF-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-051",
+    "legacy_title": "封装路径 MTU 与分片重组",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "REF-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-052",
+    "legacy_title": "AFTR 自动发现的 FQDN 格式与地址解析",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "REF-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-053",
+    "legacy_title": "多 B4 共享公网 IPv4 的回程隔离",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "REF-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-054",
+    "legacy_title": "AAAA 内容与 DNS 传输地址族分离",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "REF-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-055",
+    "legacy_title": "PPP IPv6CP 与业务就绪分层",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "REF-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-056",
+    "legacy_title": "地址失效与依赖业务重绑定",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "REF-007"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-057",
+    "legacy_title": "IPv6 重编号后陈旧地址清理",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "REF-008"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-058",
+    "legacy_title": "原生 IPv6 入站允许与拒绝",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "REF-009"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-059",
+    "legacy_title": "嵌套隧道封装开销与错误反馈",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "REF-010"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-060",
+    "legacy_title": "DNS UPDATE 原子性仅条件适用",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "REF-011"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-061",
+    "legacy_title": "IPsec 策略的条件适用边界",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "REF-012"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-062",
+    "legacy_title": "IKEv2 NAT 穿越的条件适用边界",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "REF-013"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-063",
+    "legacy_title": "TR-124 DS-Lite 接口与配置优先级",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "REF-015"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-064",
+    "legacy_title": "DS-Lite 绑定连接的合法性",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "SPEC-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-065",
+    "legacy_title": "AFTR Auto/Manual 配置与切换",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "SPEC-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-066",
+    "legacy_title": "DDNS Via IPv6 与供应商切换",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "SPEC-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-067",
+    "legacy_title": "OpenVPN 服务端口约束",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "SPEC-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-068",
+    "legacy_title": "OpenVPN 访问范围与默认路由",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "SPEC-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-069",
+    "legacy_title": "VPN Client 指定终端与解绑生效",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "SPEC-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-070",
+    "legacy_title": "WireGuard Allowed IPs 与 keepalive 配置",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "SPEC-007"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-071",
+    "legacy_title": "Voice WAN 绑定、重试与保活语义",
+    "primary_ids": [
+      "L1-009"
+    ],
+    "candidate_ids": [
+      "SPEC-008"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-072",
+    "legacy_title": "Voice 信令/媒体 DSCP 与拥塞观察",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "SPEC-009"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-073",
+    "legacy_title": "AFTR 无静态映射时 IPv4 VPN 入站边界",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "SPEC-010"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-074",
+    "legacy_title": "AFTR 地址池与多 B4 共享配置",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "SPEC-011"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-075",
+    "legacy_title": "初始上电与 DS-Lite 就绪序列",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "STATE-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-076",
+    "legacy_title": "已可转发后的异常重建序列",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "STATE-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-077",
+    "legacy_title": "LAN DNS 查询完整业务闭环",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "FLOW-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-078",
+    "legacy_title": "先 DDNS 后 VPN 并行 Voice 的端到端组合",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "FLOW-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-079",
+    "legacy_title": "先 VPN/Voice 后更新 DDNS 的事件作用范围",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "FLOW-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-080",
+    "legacy_title": "三业务运行中 WAN 重拨及地址更新的恢复",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "FLOW-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-081",
+    "legacy_title": "IPv4 SIP/RTP 与 VPN 数据并发的资源竞争",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "FLOW-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-082",
+    "legacy_title": "LAN IPv4 DNS请求路径",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "DATA-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-083",
+    "legacy_title": "LAN IPv4 DNS回程路径",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "DATA-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-084",
+    "legacy_title": "LAN 原生 IPv6 DNS请求路径",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "DATA-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-085",
+    "legacy_title": "LAN 原生 IPv6 DNS回程路径",
+    "primary_ids": [
+      "L1-002"
+    ],
+    "candidate_ids": [
+      "DATA-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-086",
+    "legacy_title": "DUT DDNS IPv4 Update URL请求路径",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "DATA-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-087",
+    "legacy_title": "DUT DDNS IPv4 Update URL回程路径",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "DATA-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-088",
+    "legacy_title": "DUT DDNS IPv6 Update URL请求路径",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "DATA-007"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-089",
+    "legacy_title": "DUT DDNS IPv6 Update URL回程路径",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "DATA-008"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-090",
+    "legacy_title": "VPN Server 外层IPv6承载IPv4的请求",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "DATA-009"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-091",
+    "legacy_title": "VPN Server 外层IPv6承载IPv4的回程",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "DATA-010"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-092",
+    "legacy_title": "VPN Server 外层IPv6承载IPv6的请求",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "DATA-011"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-093",
+    "legacy_title": "VPN Server 外层IPv6承载IPv6的回程",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "DATA-012"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-094",
+    "legacy_title": "VPN Client 外层IPv4经DS-Lite/AFTR NAT44承载IPv4的请求",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-013"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-095",
+    "legacy_title": "VPN Client 外层IPv4经DS-Lite/AFTR NAT44承载IPv4的回程",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-014"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-096",
+    "legacy_title": "VPN Client 外层IPv4经DS-Lite/AFTR NAT44承载IPv6的请求",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-015"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-097",
+    "legacy_title": "VPN Client 外层IPv4经DS-Lite/AFTR NAT44承载IPv6的回程",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-016"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-098",
+    "legacy_title": "VPN Client 外层原生IPv6承载IPv4的请求",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-017"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-099",
+    "legacy_title": "VPN Client 外层原生IPv6承载IPv4的回程",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-018"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-100",
+    "legacy_title": "VPN Client 外层原生IPv6承载IPv6的请求",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-019"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-101",
+    "legacy_title": "VPN Client 外层原生IPv6承载IPv6的回程",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "DATA-020"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-102",
+    "legacy_title": "风险：APP / VPN的触发与恢复",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "RISK-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-103",
+    "legacy_title": "风险：network / 拨号的触发与恢复",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "RISK-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-104",
+    "legacy_title": "风险：network / dual stack/dslite切换的触发与恢复",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "RISK-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-105",
+    "legacy_title": "风险：network / IPv6 default gw的触发与恢复",
+    "primary_ids": [
+      "L1-003"
+    ],
+    "candidate_ids": [
+      "RISK-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-106",
+    "legacy_title": "风险：network / DDNS的触发与恢复",
+    "primary_ids": [
+      "L1-007"
+    ],
+    "candidate_ids": [
+      "RISK-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-107",
+    "legacy_title": "风险：Internet / 硬件加速的触发与恢复",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "RISK-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-108",
+    "legacy_title": "风险：Internet / 报文分片的触发与恢复",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "RISK-007"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-109",
+    "legacy_title": "风险：Internet / mss的触发与恢复",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "RISK-008"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-110",
+    "legacy_title": "风险：VOIP / 注册的触发与恢复",
+    "primary_ids": [
+      "L1-009"
+    ],
+    "candidate_ids": [
+      "RISK-009"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-111",
+    "legacy_title": "风险：VOIP / 通话的触发与恢复",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "RISK-010"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-112",
+    "legacy_title": "风险：VOIP / ACL的触发与恢复",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "RISK-011"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-113",
+    "legacy_title": "风险：VPN Server / Open VPN的触发与恢复",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "RISK-012"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-114",
+    "legacy_title": "风险：VPN Server / Wireguard VPN的触发与恢复",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "RISK-013"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-115",
+    "legacy_title": "风险：VPN Server / PPTP VPN的触发与恢复",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "RISK-014"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-116",
+    "legacy_title": "风险：VPN Server / IPSEC VPN的触发与恢复",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "RISK-015"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-117",
+    "legacy_title": "风险：VPN Server / VPN与DDNS联动的触发与恢复",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "RISK-016"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-118",
+    "legacy_title": "风险：VPN Client / Wireguard VPN的触发与恢复",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "RISK-017"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-119",
+    "legacy_title": "风险：VPN Client / OpenVPN的触发与恢复",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "RISK-018"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-120",
+    "legacy_title": "风险：VPN Client / PPTP VPN的触发与恢复",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "RISK-019"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-121",
+    "legacy_title": "兼容：运营商AFTR Server",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "COMPAT-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-122",
+    "legacy_title": "兼容：windows pc / wireguard app",
+    "primary_ids": [
+      "L1-005"
+    ],
+    "candidate_ids": [
+      "COMPAT-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-123",
+    "legacy_title": "兼容：tether APP android",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "COMPAT-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-124",
+    "legacy_title": "兼容：tether app",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "COMPAT-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-125",
+    "legacy_title": "兼容：VX231v VX800v",
+    "primary_ids": [
+      "L1-014"
+    ],
+    "candidate_ids": [
+      "COMPAT-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-126",
+    "legacy_title": "兼容：Vodafone / Mnet / purtel线路",
+    "primary_ids": [
+      "L1-001"
+    ],
+    "candidate_ids": [
+      "COMPAT-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-127",
+    "legacy_title": "WAN重拨并更新IPv6/PD × Dynamic DNS Settings",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-001"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-128",
+    "legacy_title": "WAN重拨并更新IPv6/PD × IPv6 Firewall",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-002"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-129",
+    "legacy_title": "WAN重拨并更新IPv6/PD × OpenVPN",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-003"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-130",
+    "legacy_title": "WAN重拨并更新IPv6/PD × Routing Table",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-004"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-131",
+    "legacy_title": "WAN重拨并更新IPv6/PD × Time Settings",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-005"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-132",
+    "legacy_title": "WAN重拨并更新IPv6/PD × Telephone Numbers [voice_advance]",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-006"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-133",
+    "legacy_title": "WAN重拨并更新IPv6/PD × VPN Client",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-007"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-134",
+    "legacy_title": "WAN重拨并更新IPv6/PD × Wireguard VPN",
+    "primary_ids": [
+      "L1-012"
+    ],
+    "candidate_ids": [
+      "CROSS-008"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-135",
+    "legacy_title": "双栈切DS-Lite并保留旧A记录 × TP-Link Cloud",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "CROSS-009"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-136",
+    "legacy_title": "双栈切DS-Lite并保留旧A记录 × Dynamic DNS Settings",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "CROSS-010"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-137",
+    "legacy_title": "双栈切DS-Lite并保留旧A记录 × OpenVPN",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "CROSS-011"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-138",
+    "legacy_title": "双栈切DS-Lite并保留旧A记录 × VPN Client",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "CROSS-012"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-139",
+    "legacy_title": "双栈切DS-Lite并保留旧A记录 × Wireguard VPN",
+    "primary_ids": [
+      "L1-008"
+    ],
+    "candidate_ids": [
+      "CROSS-013"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-140",
+    "legacy_title": "导出并导入IPv6配置 × Remote Access",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "CROSS-014"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-141",
+    "legacy_title": "导出并导入IPv6配置 × OpenVPN",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "CROSS-015"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-142",
+    "legacy_title": "导出并导入IPv6配置 × Time Settings",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "CROSS-016"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-143",
+    "legacy_title": "导出并导入IPv6配置 × VPN Client",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "CROSS-017"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-144",
+    "legacy_title": "导出并导入IPv6配置 × Wireguard VPN",
+    "primary_ids": [
+      "L1-004"
+    ],
+    "candidate_ids": [
+      "CROSS-018"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-145",
+    "legacy_title": "添加和移除受控LAN终端 × DHCP Server [dhcp]",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "CROSS-019"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-146",
+    "legacy_title": "添加和移除受控LAN终端 × IPv6 Firewall",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "CROSS-020"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-147",
+    "legacy_title": "添加和移除受控LAN终端 × Static Routing",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "CROSS-021"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-148",
+    "legacy_title": "添加和移除受控LAN终端 × Telephone Numbers [voice_advance]",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "CROSS-022"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-149",
+    "legacy_title": "添加和移除受控LAN终端 × VPN Client",
+    "primary_ids": [
+      "L1-006"
+    ],
+    "candidate_ids": [
+      "CROSS-023"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-150",
+    "legacy_title": "IPv4注册并建立双向媒体 × ALG",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "CROSS-024"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-151",
+    "legacy_title": "IPv4注册并建立双向媒体 × IPv6 Tunnel",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "CROSS-025"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-152",
+    "legacy_title": "IPv4注册并建立双向媒体 × Quality of Service (QoS)",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "CROSS-026"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-153",
+    "legacy_title": "IPv4注册并建立双向媒体 × Telephone Numbers [voice_advance]",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "CROSS-027"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-154",
+    "legacy_title": "IPv4注册并建立双向媒体 × Telephone Numbers [voice_basic]",
+    "primary_ids": [
+      "L1-010"
+    ],
+    "candidate_ids": [
+      "CROSS-028"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-155",
+    "legacy_title": "IPv6注册后与VPN流量并发 × Quality of Service (QoS)",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "CROSS-029"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-156",
+    "legacy_title": "IPv6注册后与VPN流量并发 × Telephone Numbers [voice_advance]",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "CROSS-030"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-157",
+    "legacy_title": "IPv6注册后与VPN流量并发 × VPN Client",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "CROSS-031"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-158",
+    "legacy_title": "IPv6注册后与VPN流量并发 × Wireguard VPN",
+    "primary_ids": [
+      "L1-013"
+    ],
+    "candidate_ids": [
+      "CROSS-032"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-159",
+    "legacy_title": "大包和持续双向流量 × IPv6 Tunnel",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "CROSS-033"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-160",
+    "legacy_title": "大包和持续双向流量 × Packet Capture",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "CROSS-034"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-161",
+    "legacy_title": "大包和持续双向流量 × Traffic Statistics",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "CROSS-035"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-162",
+    "legacy_title": "大包和持续双向流量 × VPN Client",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "CROSS-036"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-163",
+    "legacy_title": "大包和持续双向流量 × Wireguard VPN",
+    "primary_ids": [
+      "L1-011"
+    ],
+    "candidate_ids": [
+      "CROSS-037"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-164",
+    "legacy_title": "重启后恢复已保存组合 × Backup & Restore",
+    "primary_ids": [
+      "L1-014"
+    ],
+    "candidate_ids": [
+      "CROSS-038"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-165",
+    "legacy_title": "重启后恢复已保存组合 × Dynamic DNS Settings",
+    "primary_ids": [
+      "L1-014"
+    ],
+    "candidate_ids": [
+      "CROSS-039"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-166",
+    "legacy_title": "重启后恢复已保存组合 × Reboot",
+    "primary_ids": [
+      "L1-014"
+    ],
+    "candidate_ids": [
+      "CROSS-040"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-167",
+    "legacy_title": "重启后恢复已保存组合 × Telephone Numbers [voice_advance]",
+    "primary_ids": [
+      "L1-014"
+    ],
+    "candidate_ids": [
+      "CROSS-041"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  },
+  {
+    "legacy_version": "v1",
+    "legacy_primary_id": "L1-168",
+    "legacy_title": "重启后恢复已保存组合 × VPN Client",
+    "primary_ids": [
+      "L1-014"
+    ],
+    "candidate_ids": [
+      "CROSS-042"
+    ],
+    "disposition": "保留为具体展开依据，非正式二级点"
+  }
+]

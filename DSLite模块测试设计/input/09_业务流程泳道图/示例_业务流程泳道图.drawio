@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="ChatGPT" pages="1"><diagram id="page101" name="2-业务流程泳道图">
+    <mxGraphModel dx="1736" dy="963" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1760" pageHeight="1060" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="v103" lane="LAN Client / 192.168.1.100" parent="1" semanticType="swimlane" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="LAN Client / 192.168.1.100" vertex="1">
+          <mxGeometry height="760" width="390" x="40" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="v107" parent="v103" semanticType="process" step="1" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="① DNS 查询发起&lt;br&gt;192.168.1.100:1234 → 8.8.8.8:53" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="92" as="geometry" />
+        </mxCell>
+        <mxCell id="v116" parent="v103" semanticType="process" step="10" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="⑩ LAN 客户端收到应答&lt;br&gt;8.8.8.8:53 → 192.168.1.100:1234" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="635" as="geometry" />
+        </mxCell>
+        <mxCell id="v104" lane="DUT / B4" parent="1" semanticType="swimlane" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="DUT / B4" vertex="1">
+          <mxGeometry height="760" width="390" x="455" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="v108" parent="v104" semanticType="process" step="2" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="② br0 接收 IPv4 报文&lt;br&gt;路由到 DS-Lite 接口" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="165" as="geometry" />
+        </mxCell>
+        <mxCell id="v109" parent="v104" semanticType="process" step="3" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="③ B4 IPv4-in-IPv6 封装&lt;br&gt;通过 ppp1 发往 AFTR" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="v115" parent="v104" semanticType="process" step="9" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="⑨ B4 IPv6 解封装&lt;br&gt;经 br0 转发 IPv4" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="635" as="geometry" />
+        </mxCell>
+        <mxCell id="v105" lane="AFTR Server" parent="1" semanticType="swimlane" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="AFTR Server" vertex="1">
+          <mxGeometry height="760" width="390" x="880" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="v110" parent="v105" semanticType="process" step="4" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="④ AFTR 解封装 + NAT44&lt;br&gt;记录 B4 标识与端口映射" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="v111" parent="v105" semanticType="process" step="5" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="⑤ 经 WAN 发送 IPv4&lt;br&gt;30.0.0.40:3234 → 8.8.8.8:53" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="400" as="geometry" />
+        </mxCell>
+        <mxCell id="v113" parent="v105" semanticType="process" step="7" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="⑦ WAN 接收回包&lt;br&gt;查 NAT44 映射表" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="520" as="geometry" />
+        </mxCell>
+        <mxCell id="v114" parent="v105" semanticType="process" step="8" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="⑧ 反向 NAT + IPv6 封装&lt;br&gt;发往 B4 的 WAN IPv6" vertex="1">
+          <mxGeometry height="66" width="230" x="83" y="635" as="geometry" />
+        </mxCell>
+        <mxCell id="v106" lane="Internet / DNS 8.8.8.8" parent="1" semanticType="swimlane" style="swimlane;horizontal=1;startSize=43;whiteSpace=wrap;html=1;rounded=0;fillColor=#f8fbff;swimlaneFillColor=#ffffff;strokeColor=#8ba9c2;strokeWidth=1.5;fontSize=16;fontStyle=1;align=center;verticalAlign=middle;" value="Internet / DNS 8.8.8.8" vertex="1">
+          <mxGeometry height="760" width="390" x="1305" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="v112" parent="v106" semanticType="process" step="6" style="rounded=1;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fillColor=#ffffff;strokeColor=#4f81bd;strokeWidth=1.5;fontSize=13;spacing=9;" value="⑥ DNS 服务处理&lt;br&gt;返回 DNS 应答" vertex="1">
+          <mxGeometry height="66" width="230" x="80" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="e117" edge="1" flow="forward" parent="1" semanticType="transition" sequence="1" source="v107" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1473a8;fontSize=12;fontColor=#1473a8;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v108" value="原始 IPv4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e118" edge="1" flow="forward" parent="1" semanticType="transition" sequence="2" source="v108" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1473a8;fontSize=12;fontColor=#1473a8;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v109" value="br0 → dslite">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e119" edge="1" flow="forward" parent="1" semanticType="transition" sequence="3" source="v109" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1473a8;fontSize=12;fontColor=#1473a8;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v110" value="报文② IPv4-in-IPv6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e120" edge="1" flow="forward" parent="1" semanticType="transition" sequence="4" source="v110" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1473a8;fontSize=12;fontColor=#1473a8;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v111" value="建立 NAT44 映射">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e121" edge="1" flow="forward" parent="1" semanticType="transition" sequence="5" source="v111" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#1473a8;fontSize=12;fontColor=#1473a8;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v112" value="报文③">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e122" edge="1" flow="return" parent="1" semanticType="transition" sequence="6" source="v112" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d16b2c;fontSize=12;fontColor=#d16b2c;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v113" value="报文④">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e123" edge="1" flow="return" parent="1" semanticType="transition" sequence="7" source="v113" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d16b2c;fontSize=12;fontColor=#d16b2c;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v114" value="NAT 查表">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e124" edge="1" flow="return" parent="1" semanticType="transition" sequence="8" source="v114" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d16b2c;fontSize=12;fontColor=#d16b2c;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v115" value="报文⑤ IPv4-in-IPv6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e125" edge="1" flow="return" parent="1" semanticType="transition" sequence="9" source="v115" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeWidth=2;strokeColor=#d16b2c;fontSize=12;fontColor=#d16b2c;endArrow=block;endFill=1;labelBackgroundColor=#ffffff;" target="v116" value="报文⑥">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="v126" parent="1" semanticType="coverage_note" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fillColor=#fff8e3;strokeColor=#dbc37d;spacingLeft=14;fontSize=12;" value="范围：一次 UDP/53 DNS 查询；PPPoE 已完成、AFTR 地址已知。未画：地址获取和重拨、多客户端与多 B4、NAT 会话过期、TCP、入站 VPN 和异常流程。" vertex="1">
+          <mxGeometry height="100" width="1660" x="40" y="875" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  </mxfile>
