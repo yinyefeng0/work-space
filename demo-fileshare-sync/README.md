@@ -1,6 +1,43 @@
 # demo 文件夹同步工具
 
-Windows PowerShell 5.1，无需安装 Python、rclone 或网盘客户端。双击 **Start.cmd** 打开中文菜单，可选择手动更新、开启/关闭自动更新、查看状态和日志。
+默认使用 Windows PowerShell 5.1，无需安装 Python、rclone 或网盘客户端。双击 **Start.cmd** 打开中文菜单，可选择手动更新、开启/关闭自动更新、查看状态和日志；另提供可选的 Python 网页登录方案。
+
+## Python 网页登录方案（公司 CAS 统一认证）
+
+如果使用账号密码访问 WebDAV 返回 401，而网页登录正常，可使用新增的 **Python 网页会话方案**。它不使用 WebDAV Basic 用户名/密码认证：先访问网盘登录页，跟随到 `https://logincas.tp-link.com:8443`，获取 CAS 表单的隐藏字段及一次性执行令牌，再提交账号密码，保留网盘会话 Cookie，用 Cookie 和 CSRF 令牌执行 WebDAV 上传。上传仍使用网盘本身的 WebDAV 接口，无法绕过服务器的接口禁用或上传权限限制。
+
+需要 Windows 和 **Python 3.7+**，只使用标准库，不需要安装第三方包。已检查当前公开登录页是 CAS 普通表单，但尚未使用真实账号完成端到端登录验证；实际认证后端、账号策略及会话上传权限，需要你运行后确认。
+
+双击 **Start-Python.cmd**，或在原菜单选择 **7**，进入 Python 子菜单：
+
+| Python 子菜单 | 功能 |
+| --- | --- |
+| 1 | 网页登录并验证目标目录可读，成功后保存加密会话，不上传文件 |
+| 2 | 只检查已保存会话是否有效 |
+| 3 | 手动更新一次到 `OGSM/demo` |
+| 4 | 按 `IntervalMinutes` 定时检查更新；需保持窗口开启，按 Ctrl+C 停止并返回菜单 |
+| 0 | 返回 / 退出 |
+
+建议先选 **1**，输入公司统一认证的实际用户名及密码。密码通过隐藏输入读取，不写入代码、配置或日志。网页登录通过后，再选 **3** 上传，或选 **4** 自动检查。Python 的定时模式在当前窗口运行，与原菜单选项 3 创建的 PowerShell 计划任务独立；原计划任务仍使用应用密码方案。不要同时开启两种自动模式。
+
+会话保存于 `.runtime/web-session.bin`，由 Windows DPAPI 加密，仅同一台电脑、同一 Windows 用户可解密。仅持久化目标网盘域的 Cookie，CAS 的通用 SSO Cookie 不保存。文件增量状态和日志分别位于 `.runtime/web-state.json`、`.runtime/web-sync.log`，不与原 PowerShell 状态混用。两种实现共享文件锁，避免同时同步。
+
+会话失效时会停止并提示重新登录，不会保存密码或自动反复尝试认证。当前 HTTP 表单版本不支持验证码、二次验证、JavaScript 动态登录或其他登录页结构；如服务器要求这些步骤，需要改用用户在浏览器中完成登录的方案。
+
+也可在此目录使用以下命令：
+
+```powershell
+# 第一步：仅登录验证，不上传
+python.exe .\web_login_upload.py --login
+# 验证已保存会话
+python.exe .\web_login_upload.py --check
+# 单次上传
+python.exe .\web_login_upload.py --once
+# 定时检查，Ctrl+C 停止
+python.exe .\web_login_upload.py --watch
+```
+
+Python 的单向覆盖和保留远端旧文件规则与下面说明一致。单个文件失败后，下一次运行或定时检查会重试，不进行分块续传。
 
 ## 同步位置
 
@@ -29,6 +66,7 @@ Windows PowerShell 5.1，无需安装 Python、rclone 或网盘客户端。双�
 | 4 | 删除本工具的计划任务，停止后续自动检查；本轮上传正常完成 |
 | 5 | 查看计划任务、上次结果和下次运行时间 |
 | 6 | 查看最近 40 行日志 |
+| 7 | 进入 Python 网页登录及上传子菜单（独立会话方案） |
 | 0 | 退出菜单；已开启的自动任务继续工作 |
 
 自动与手动可以同时使用，文件锁会阻止重复运行。自动任务使用当前 Windows 用户身份，不需要管理员权限或保存 Windows 登录密码。电脑必须开机、当前用户保持登录，并能访问共享目录和网盘；锁屏后仍可运行，注销或关机期间不会同步，下次登录后补传。自动更新采用定时检查，通常在下一轮发现变化；大文件上传需要额外时间。
@@ -72,5 +110,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\AutoSync.ps1 -Action S
 `tests/Run-Tests.ps1` 使用本机模拟 WebDAV 服务和临时文件，验证首次上传、中文及特殊字符路径、空目录、跳过未变化文件、内容变化、远端删除后补传、保留远端旧文件、断开来源及请求失败，不连接或上传到公司网盘。测试需要本机 Python 3。
 
 `tests/Test-Modes.ps1` 验证菜单和自动任务的启停逻辑，通过模拟注册函数检查计划任务定义，不启用实际自动同步任务。测试临时数据位于 `tests/.work`（已忽略）。
+
+`python.exe -m unittest discover -s tests -p test_web_login_upload.py -v` 验证 Python 的模拟 CAS 登录、执行令牌、会话加密、过期处理、增量上传和互斥锁；使用模拟传输，不提交真实账号、不访问公司服务器。
 
 实现参照 [Nextcloud 官方 WebDAV 文档](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/WebDAV/basic.html)。目标网盘的实际 WebDAV 开放情况和账号权限，需首次配置时验证。

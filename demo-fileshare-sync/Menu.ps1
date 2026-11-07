@@ -9,6 +9,7 @@ while ($true) {
     Write-Host '4. 关闭自动更新'
     Write-Host '5. 查看自动更新状态'
     Write-Host '6. 查看最近同步日志'
+    Write-Host '7. Python 网页登录 / 上传（CAS 方案）'
     Write-Host '0. 退出菜单'
     $choice = Read-Host '请选择'
     try {
@@ -26,8 +27,12 @@ while ($true) {
                 if (Test-Path -LiteralPath $log) { Get-Content -LiteralPath $log -Tail 40 -Encoding UTF8 }
                 else { Write-Host '暂无日志。' }
             }
+            '7' {
+                $python = Get-Command python.exe -ErrorAction Stop
+                & $python.Source (Join-Path $PSScriptRoot 'web_login_upload.py') --menu
+            }
             '0' { return }
-            default { Write-Host '请输入 0 到 6。' }
+            default { Write-Host '请输入 0 到 7。' }
         }
     } catch { Write-Host ('操作失败：' + $_.Exception.Message) -ForegroundColor Red }
 }
