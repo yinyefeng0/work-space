@@ -38,6 +38,7 @@ class FakeSite:
         self.directories = {'/目标/OGSM'}
         self.post_fields = None
         self.failure_name = None
+        self.expire_on_put = False
         self.user_attribute = False
 
     def logged_in(self):
@@ -56,6 +57,7 @@ class FakeSite:
             assert parse_qs(urlsplit(request.full_url).query)['service'] == ['fileshare-service']
             assert self.post_fields['execution'] == ['one-use-token']
             if not self.bad_login:
+                self.expired = False
                 self.client.cookies.set_cookie(cookie('logincas.tp-link.com', 'TGC', 'broad-sso-secret'))
                 self.client.cookies.set_cookie(cookie('fileshare-sz.tp-link.com', 'oc_test', 'session-secret'))
                 return Response(b'logged in', url=web.SERVER + '/index.php/apps/files/')
@@ -69,6 +71,9 @@ class FakeSite:
             assert request.get_header('Requesttoken') == 'csrf-token'
             return Response(json.dumps({'ocs': {'meta': {'statuscode': 200}, 'data': {'id': 'actual-uid'}}}).encode('utf-8'))
         if path.startswith('/remote.php/dav/files/actual-uid/'):
+            if method == 'PUT' and self.expire_on_put:
+                self.expire_on_put = False
+                self.expired = True
             if not self.logged_in():
                 return Response(b'', code=401)
             assert request.get_header('Requesttoken') == 'csrf-token'
@@ -156,6 +161,149 @@ class WebLoginTests(unittest.TestCase):
         self.client.load_session()
         self.assertTrue(self.site.logged_in())
         self.assertEqual(self.client.token, 'csrf-token')
+
+    def enable_auto_login(self):
+        config = web.read_config(self.root)
+        config.update({'AutoLogin': True, 'Username': 'test@example.com', 'Password': 'dummy-password'})
+        (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+
+    def test_save_login_verifies_and_writes_credentials_to_config(self):
+        with patch('builtins.input', return_value='test@example.com'), patch('getpass.getpass', return_value='dummy-password'):
+            self.client.configure_login()
+        config = web.read_config(self.root)
+        self.assertIs(config['AutoLogin'], True)
+        self.assertEqual(config['Username'], 'test@example.com')
+        self.assertEqual(config['Password'], 'dummy-password')
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls))
+
+    def test_invalid_credentials_are_not_saved(self):
+        before = (self.root / 'config.json').read_bytes()
+        self.site.bad_login = True
+        with patch('builtins.input', return_value='bad-user'), patch('getpass.getpass', return_value='bad-password'):
+            with self.assertRaises(web.LoginRequired):
+                self.client.configure_login()
+        self.assertEqual((self.root / 'config.json').read_bytes(), before)
+
+    def test_configure_credentials_validates_even_when_old_session_is_valid(self):
+        self.login()
+        self.site.bad_login = True
+        with patch('builtins.input', return_value='another-user'), patch('getpass.getpass', return_value='bad-password'):
+            with self.assertRaises(web.LoginRequired):
+                self.client.configure_login()
+        self.assertNotIn('Password', web.read_config(self.root))
+
+    def test_expired_cookie_auto_login_continues_upload_without_prompt(self):
+        self.login()
+        self.enable_auto_login()
+        self.site.expired = True
+        (self.source / 'file.txt').write_bytes(b'contents')
+        count = len(self.site.calls)
+        with patch('builtins.input', side_effect=AssertionError('No interactive prompt')), patch('getpass.getpass', side_effect=AssertionError('No password prompt')):
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls[count:]), 1)
+        self.assertIn('/目标/OGSM/demo/file.txt', self.site.files)
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('AUTO_LOGIN_OK', log)
+        self.assertNotIn('dummy-password', log)
+        self.assertNotIn('test@example.com', log)
+
+    def test_missing_session_can_auto_login_from_config(self):
+        self.enable_auto_login()
+        (self.source / 'file.txt').write_bytes(b'contents')
+        self.assertEqual(self.client.once(), (1, 0))
+        self.assertTrue((self.client.runtime / 'web-session.bin').exists())
+
+    def test_healthy_cookie_does_not_resubmit_saved_password(self):
+        self.login()
+        self.enable_auto_login()
+        count = len(self.site.calls)
+        self.client.once()
+        self.assertFalse(any(method == 'POST' for method, _ in self.site.calls[count:]))
+
+    def test_unreadable_cookie_file_can_auto_login(self):
+        self.enable_auto_login()
+        (self.client.runtime / 'web-session.bin').write_bytes(b'not a valid DPAPI blob')
+        self.client.once()
+        self.assertTrue(self.site.logged_in())
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 1)
+
+    def test_captcha_stops_automatic_login_before_password_submission(self):
+        self.enable_auto_login()
+        page = web.PageParser()
+        page.feed('<form method="post" action="login"><input name="username"><input name="password" type="password"><input name="captcha" type="text"></form>')
+        with patch.object(self.client, 'page', return_value=(page, 'https://logincas.tp-link.com:8443/login?service=x')):
+            with self.assertRaises(web.LoginRequired):
+                self.client.once()
+        self.assertFalse(any(method == 'POST' for method, _ in self.site.calls))
+
+    def test_expiry_during_put_reauthenticates_and_rechecks_files(self):
+        self.login()
+        self.enable_auto_login()
+        (self.source / 'a.txt').write_bytes(b'first')
+        (self.source / 'b.txt').write_bytes(b'second')
+        self.site.expire_on_put = True
+        count = len(self.site.calls)
+        self.assertEqual(self.client.once(), (2, 0))
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls[count:]), 1)
+        self.assertEqual(len(self.site.files), 2)
+
+    def test_wrong_saved_password_stops_watch_after_one_attempt(self):
+        self.login()
+        self.enable_auto_login()
+        self.site.expired = True
+        self.site.bad_login = True
+        count = len(self.site.calls)
+        with patch('time.sleep') as sleep, patch('getpass.getpass', side_effect=AssertionError('Must not prompt')):
+            with self.assertRaises(web.LoginRequired):
+                self.client.watch()
+            sleep.assert_not_called()
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls[count:]), 1)
+        self.assertFalse(any(method == 'PUT' for method, _ in self.site.calls[count:]))
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('AUTO_LOGIN_FAILED', log)
+        self.assertNotIn('dummy-password', log)
+
+    def test_second_auth_failure_does_not_cause_another_login(self):
+        self.enable_auto_login()
+        with patch.object(self.client, '_once', side_effect=[web.LoginRequired('expired'), web.LoginRequired('expired again')]):
+            with self.assertRaises(web.LoginRequired):
+                self.client.once()
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 1)
+
+    def test_403_permission_error_does_not_trigger_login(self):
+        self.login()
+        self.enable_auto_login()
+        (self.source / 'no-access.txt').write_bytes(b'data')
+        self.site.failure_name = 'no-access.txt'
+        count = len(self.site.calls)
+        with self.assertRaises(web.SyncError):
+            self.client.once()
+        self.assertFalse(any(method == 'POST' for method, _ in self.site.calls[count:]))
+
+    def test_check_can_renew_expired_session_without_upload(self):
+        self.login()
+        self.enable_auto_login()
+        self.site.expired = True
+        self.client.check_session()
+        self.assertTrue(self.site.logged_in())
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls))
+
+    def test_forget_login_disables_recovery_and_preserves_session(self):
+        self.login()
+        self.enable_auto_login()
+        session = (self.client.runtime / 'web-session.bin').read_bytes()
+        self.client.forget_login()
+        config = web.read_config(self.root)
+        self.assertEqual((config['AutoLogin'], config['Username'], config['Password']), (False, '', ''))
+        self.assertEqual((self.client.runtime / 'web-session.bin').read_bytes(), session)
+
+    def test_credentials_menu_and_cli_actions(self):
+        with patch('builtins.input', side_effect=['6', 'test@example.com', '0']), patch('getpass.getpass', return_value='dummy-password'):
+            self.client.menu()
+        self.assertIs(web.read_config(self.root)['AutoLogin'], True)
+        with patch.object(web, 'WebSync', return_value=self.client), patch('sys.argv', ['web_login_upload.py', '--forget-login']):
+            self.assertEqual(web.main(), 0)
+        self.assertFalse(web.read_config(self.root)['AutoLogin'])
 
     def test_head_user_id_needs_no_ocs_request(self):
         self.site.user_attribute = True
@@ -317,6 +465,17 @@ class WebLoginTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_fresh_config_is_created_from_template(self):
+        with tempfile.TemporaryDirectory(prefix='demo-config-test-') as directory:
+            root = Path(directory)
+            template = Path(web.__file__).with_name('config.example.json').read_bytes()
+            (root / 'config.example.json').write_bytes(template)
+            self.assertFalse((root / 'config.json').exists())
+            config = web.read_config(root)
+            self.assertEqual((root / 'config.json').read_bytes(), template)
+            self.assertFalse(config['AutoLogin'])
+            self.assertEqual(config['Password'], '')
+
     def test_cloud_paths_and_rejected_inputs(self):
         self.assertEqual(web.cloud_folder('"项目/中文 文件夹/"'), '/项目/中文 文件夹')
         self.assertEqual(web.cloud_folder('/项目/含%2F字符'), '/项目/含%2F字符')

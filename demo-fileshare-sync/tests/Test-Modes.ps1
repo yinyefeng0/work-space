@@ -8,7 +8,9 @@ $root = Split-Path $PSScriptRoot -Parent
 $work = Join-Path $PSScriptRoot ('.work\modes-' + [guid]::NewGuid().ToString('N'))
 $null = New-Item -ItemType Directory -Path (Join-Path $work '.runtime') -Force
 foreach ($name in @('config.json', 'Sync.Core.psm1', 'AutoSync.ps1', 'Menu.ps1', 'Sync.ps1')) {
-    Copy-Item -LiteralPath (Join-Path $root $name) -Destination (Join-Path $work $name)
+    $source = Join-Path $root $name
+    if ($name -eq 'config.json') { $source = Join-Path $root 'config.example.json' }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $work $name)
 }
 $testConfig = Get-Content -LiteralPath (Join-Path $work 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $testConfig.TaskName = 'DemoSync-Test-' + [guid]::NewGuid().ToString('N')
@@ -74,4 +76,11 @@ foreach ($answer in @('8', '0')) { $global:syncModeTest.answers.Enqueue($answer)
 & (Join-Path $work 'Menu.ps1')
 Assert-True ((Get-Content -LiteralPath (Join-Path $work 'configure-called.txt') -Raw -Encoding UTF8) -eq '--configure') 'Folder settings menu invokes Python configure mode'
 Assert-True ($null -eq $global:syncModeTest.registered) 'Folder settings menu does not enable automatic updates'
+$bootstrap = Join-Path $work 'bootstrap'
+$null = New-Item -ItemType Directory -Path $bootstrap
+Copy-Item -LiteralPath (Join-Path $root 'config.example.json') -Destination (Join-Path $bootstrap 'config.example.json')
+Import-Module (Join-Path $root 'Sync.Core.psm1') -Force
+$bootstrapConfig = Read-SyncConfig $bootstrap
+Assert-True (Test-Path -LiteralPath (Join-Path $bootstrap 'config.json')) 'PowerShell creates missing local config from template'
+Assert-True (-not $bootstrapConfig.AutoLogin -and $bootstrapConfig.Password -eq '') 'Template contains no saved password and defaults to manual authentication'
 Write-Host "ALL $($global:syncModeTest.checks) MODE CHECKS PASSED (no task was registered)"

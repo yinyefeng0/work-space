@@ -4,7 +4,11 @@ Add-Type -AssemblyName System.Net.Http
 
 function Read-SyncConfig {
     param([string]$Root)
-    $config = Get-Content -LiteralPath (Join-Path $Root 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $configPath = Join-Path $Root 'config.json'
+    if (-not (Test-Path -LiteralPath $configPath)) {
+        Copy-Item -LiteralPath (Join-Path $Root 'config.example.json') -Destination $configPath
+    }
+    $config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ([string]::IsNullOrWhiteSpace($config.SourcePath)) { throw 'SourcePath is required.' }
     if ($config.RemoteFolderName -match '[\\/]' -or $config.RemoteFolderName -in @('', '.', '..')) {
         throw 'RemoteFolderName must be a single folder name.'

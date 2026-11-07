@@ -160,7 +160,13 @@ def sync_lock(runtime):
 
 
 def read_config(root):
-    config = json.loads((root / 'config.json').read_text(encoding='utf-8-sig'))
+    path = root / 'config.json'
+    if not path.exists():
+        template = root / 'config.example.json'
+        if not template.exists():
+            raise SyncError('未找到 config.json 或 config.example.json。')
+        atomic_write(path, template.read_bytes())
+    config = json.loads(path.read_text(encoding='utf-8-sig'))
     if config['ServerUrl'].rstrip('/') != SERVER:
         raise SyncError('此登录实现仅用于配置的 fileshare-sz 网盘。')
     if config['RemoteFolderName'] in ('', '.', '..') or any(c in config['RemoteFolderName'] for c in '/\\'):
@@ -276,6 +282,67 @@ class WebSync:
         self.show_folders()
         print('本地文件夹的内容将直接上传到上述云盘目录。父目录须已存在，末级目录可在同步时创建。')
 
+    def reset_session(self):
+        self.cookies.clear()
+        self.token = self.user_id = self.dav_base = ''
+
+    def configure_login(self):
+        current = read_config(self.root)
+        previous_user = current.get('Username', '')
+        print('账号密码将写入本机 config.json，供会话过期时自动重新登录。')
+        username = input('统一认证用户名{}：'.format(' [回车保留当前账号]' if previous_user else '')).strip() or previous_user
+        password = getpass.getpass('统一认证密码（隐藏输入；同一账号可回车保留已保存密码）：')
+        if not password and username == previous_user:
+            password = current.get('Password', '')
+        if not isinstance(username, str) or not username or not isinstance(password, str) or not password:
+            raise SyncError('账号和密码不能为空，未保存设置。')
+        with sync_lock(self.runtime):
+            self.config = read_config(self.root)
+            self.reset_session()
+            # Verify the supplied credentials before enabling unattended retries.
+            self.login(username, password)
+            updated = read_config(self.root)
+            updated.update({'AutoLogin': True, 'Username': username, 'Password': password})
+            atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+            self.config = updated
+        print('账号密码已保存，自动重新登录已开启。')
+
+    def forget_login(self):
+        with sync_lock(self.runtime):
+            updated = read_config(self.root)
+            updated.update({'AutoLogin': False, 'Username': '', 'Password': ''})
+            atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+            self.config = updated
+        print('自动重新登录已关闭，config.json 中保存的账号密码已清除；当前会话可继续使用。')
+
+    def auto_login(self, reason):
+        self.config = read_config(self.root)
+        if self.config.get('AutoLogin') is not True:
+            raise reason
+        username = self.config.get('Username', '')
+        password = self.config.get('Password', '')
+        if not isinstance(username, str) or not username or not isinstance(password, str) or not password:
+            self.log('AUTO_LOGIN_FAILED 配置中缺少账号或密码。')
+            raise LoginRequired('自动登录缺少账号或密码，请在 Python 菜单选择 6 保存登录信息。')
+        self.log('AUTO_LOGIN 会话不可用，尝试使用配置中的账号密码重新登录一次。')
+        self.reset_session()
+        try:
+            self.login(username, password)
+        except (SyncError, OSError, ValueError):
+            # Do not include server response bodies or credential values in errors.
+            self.log('AUTO_LOGIN_FAILED 自动登录失败，已停止；请检查账号密码、认证步骤及目标目录权限。')
+            raise LoginRequired('自动重新登录失败，已停止；请更新保存的账号密码或手动登录。') from None
+        self.log('AUTO_LOGIN_OK 已保存新会话，将继续同步。')
+
+    def check_session(self):
+        with sync_lock(self.runtime):
+            self.config = read_config(self.root)
+            try:
+                self.load_session()
+            except LoginRequired as reason:
+                self.auto_login(reason)
+            self.save_session()
+
     def request(self, method, url, data=None, headers=None, follow=False):
         validate_url(url)
         if not follow and urllib.parse.urlsplit(url).hostname != 'fileshare-sz.tp-link.com':
@@ -297,15 +364,17 @@ class WebSync:
             body = response.read(4 * 1024 * 1024)
             return response.code, dict(response.headers.items()), body, response.url
 
-    def page(self, url):
+    def page(self, url, require_session=False):
         status, _, body, final_url = self.request('GET', url, follow=True)
+        if require_session and status == 401:
+            raise LoginRequired('网盘会话已失效，需要重新登录。')
         if status != 200:
             raise SyncError('登录页面请求失败：HTTP ' + str(status))
         page = PageParser()
         page.feed(body.decode('utf-8', 'replace'))
         return page, final_url
 
-    def login(self):
+    def login(self, username=None, password=None):
         page, page_url = self.page(SERVER + '/index.php/login')
         if urllib.parse.urlsplit(page_url).hostname == 'fileshare-sz.tp-link.com' and page.request_token:
             self.discard_auth_cookies()
@@ -326,8 +395,9 @@ class WebSync:
         if page.request_token and 'requesttoken' not in fields and urllib.parse.urlsplit(action).hostname != 'logincas.tp-link.com':
             fields['requesttoken'] = page.request_token
         print('认证服务器：' + urllib.parse.urlsplit(action).hostname)
-        username = input('统一认证用户名：').strip()
-        password = getpass.getpass('统一认证密码（不会保存）：')
+        if username is None and password is None:
+            username = input('统一认证用户名：').strip()
+            password = getpass.getpass('统一认证密码：')
         if not username or not password:
             raise SyncError('账号或密码为空，已取消。')
         fields['username' if 'username' in form['inputs'] else 'user'] = username
@@ -338,7 +408,7 @@ class WebSync:
                 {'Content-Type': 'application/x-www-form-urlencoded',
                  'Referer': page_url, 'Origin': urllib.parse.urlunsplit(urllib.parse.urlsplit(action)[:2] + ('', '', ''))}, follow=True)
         finally:
-            # Do not retain the password in application state or write it to disk.
+            # Clear transient form values. Persistent credentials are handled only by configure_login.
             fields.clear()
             password = payload = None
         if status != 200 or urllib.parse.urlsplit(final).hostname != 'fileshare-sz.tp-link.com':
@@ -369,7 +439,11 @@ class WebSync:
         if not path.exists():
             raise LoginRequired('尚未保存网页会话，请先选择“网页登录并验证”。')
         try:
-            document = json.loads(protect(path.read_bytes(), decrypt=True).decode('utf-8'))
+            try:
+                plain = protect(path.read_bytes(), decrypt=True)
+            except SyncError:
+                raise LoginRequired('保存的会话无法解密，需要重新登录。') from None
+            document = json.loads(plain.decode('utf-8'))
             if document['server'] != SERVER:
                 raise ValueError()
             for values in document['cookies']:
@@ -381,7 +455,7 @@ class WebSync:
         self.verify()
 
     def verify(self):
-        page, final_url = self.page(SERVER + '/index.php/apps/files/')
+        page, final_url = self.page(SERVER + '/index.php/apps/files/', require_session=True)
         if (urllib.parse.urlsplit(final_url).hostname != 'fileshare-sz.tp-link.com' or
                 not page.request_token):
             raise LoginRequired('会话已失效或网页未提供 CSRF 令牌，请重新登录。')
@@ -454,6 +528,15 @@ class WebSync:
             stream.write(line + '\n')
 
     def once(self):
+        try:
+            return self._once()
+        except LoginRequired as reason:
+            with sync_lock(self.runtime):
+                self.auto_login(reason)
+            # Outside the except/try: authentication failures here cannot trigger another login.
+            return self._once()
+
+    def _once(self):
         with sync_lock(self.runtime):
             self.config = read_config(self.root)
             source = Path(os.path.abspath(self.config['SourcePath']))
@@ -528,7 +611,7 @@ class WebSync:
                 try:
                     self.once()
                 except LoginRequired:
-                    raise  # Do not automatically resubmit a password or loop on authentication failures.
+                    raise  # One automatic login attempt is handled by once(); stop if it fails.
                 except (SyncError, OSError) as error:
                     self.log('FAILED ' + str(error))
                 time.sleep(int(self.config['IntervalMinutes']) * 60)
@@ -540,7 +623,8 @@ class WebSync:
             self.config = read_config(self.root)
             print('\n===== Python 网页会话上传 =====')
             self.show_folders()
-            print('1. 网页登录并验证（不上传）\n2. 验证已保存会话\n3. 手动更新一次\n4. 自动更新（保持窗口开启；Ctrl+C 停止）\n5. 设置本地监控文件夹和云盘目标文件夹\n0. 返回')
+            print('自动重新登录：' + ('已开启' if self.config.get('AutoLogin') is True else '未开启'))
+            print('1. 网页登录并验证（不上传）\n2. 验证已保存会话\n3. 手动更新一次\n4. 自动更新（保持窗口开启；Ctrl+C 停止）\n5. 设置本地监控文件夹和云盘目标文件夹\n6. 保存账号密码并开启自动重新登录\n7. 关闭自动重新登录并清除保存的账号密码\n0. 返回')
             choice = input('请选择：').strip()
             if choice == '0':
                 return
@@ -549,9 +633,7 @@ class WebSync:
                     with sync_lock(self.runtime):
                         self.login()
                 elif choice == '2':
-                    with sync_lock(self.runtime):
-                        self.load_session()
-                        self.save_session()
+                    self.check_session()
                     print('会话有效，目标目录可读。')
                 elif choice == '3':
                     self.once()
@@ -559,8 +641,12 @@ class WebSync:
                     self.watch()
                 elif choice == '5':
                     self.configure_folders()
+                elif choice == '6':
+                    self.configure_login()
+                elif choice == '7':
+                    self.forget_login()
                 else:
-                    print('请输入 0 到 5。')
+                    print('请输入 0 到 7。')
             except KeyboardInterrupt:
                 print('\n操作已取消。')
             except (SyncError, OSError, ValueError) as error:
@@ -568,22 +654,24 @@ class WebSync:
 
 
 def main():
-    parser = argparse.ArgumentParser(description='CAS 网页会话登录和单向上传；不保存账号密码。')
+    parser = argparse.ArgumentParser(description='CAS 网页会话登录和单向上传；支持保存账号密码并自动重新登录。')
     group = parser.add_mutually_exclusive_group()
-    for action in ('login', 'check', 'once', 'watch', 'menu', 'configure'):
+    for action in ('login', 'check', 'once', 'watch', 'menu', 'configure', 'save-login', 'forget-login'):
         group.add_argument('--' + action, action='store_true')
     args = parser.parse_args()
     try:
         client = WebSync()
-        if args.configure:
+        if args.save_login:
+            client.configure_login()
+        elif args.forget_login:
+            client.forget_login()
+        elif args.configure:
             client.configure_folders()
         elif args.login:
             with sync_lock(client.runtime):
                 client.login()
         elif args.check:
-            with sync_lock(client.runtime):
-                client.load_session()
-                client.save_session()
+            client.check_session()
             print('会话有效，目标目录可读。')
         elif args.once:
             client.once()

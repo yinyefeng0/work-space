@@ -17,9 +17,31 @@
 | 3 | 手动更新一次到当前设置的云盘文件夹 |
 | 4 | 按 `IntervalMinutes` 定时检查更新；需保持窗口开启，按 Ctrl+C 停止并返回菜单 |
 | 5 | 输入本地监控文件夹和云盘目标文件夹，保存设置，不上传文件 |
+| 6 | 验证并保存账号密码到本地配置，开启 Cookie 失效后的自动重新登录 |
+| 7 | 关闭自动重新登录，并清除配置中保存的账号密码 |
 | 0 | 返回 / 退出 |
 
-建议先选 **5** 设置目录，再选 **1**，输入公司统一认证的实际用户名及密码。密码通过隐藏输入读取，不写入代码、配置或日志。网页登录通过后，再选 **3** 上传，或选 **4** 自动检查。Python 的定时模式在当前窗口运行，与原菜单选项 3 创建的 PowerShell 计划任务独立；原计划任务仍使用应用密码方案。不要同时开启两种自动模式。
+建议先选 **5** 设置目录，再选 **1** 临时登录，或选择 **6** 保存账号密码并开启自动登录。密码通过隐藏输入读取，不显示在终端或日志中；只有选择 6 时，才会把账号密码写入本地配置。网页登录通过后，再选 **3** 上传，或选 **4** 自动检查。Python 的定时模式在当前窗口运行，与原菜单选项 3 创建的 PowerShell 计划任务独立；原计划任务仍使用应用密码方案。不要同时开启两种自动模式。
+
+### 保存账号密码和自动重新登录
+
+选择 Python 子菜单 **6**，输入统一认证账号和密码。脚本先验证登录及目标目录访问，成功后将 `AutoLogin`、`Username`、`Password` 写入本机 `config.json`，开启自动恢复。输入为空时可保留已保存的同一账号密码。保存设置不会上传文件。
+
+```json
+{
+  "AutoLogin": true,
+  "Username": "你的统一认证账号",
+  "Password": "你的统一认证密码"
+}
+```
+
+以上是需要增加或修改的三个字段，直接编辑时保留配置中的目录、服务器、间隔等其他字段。账号密码按用户选择以明文保存在本地 `config.json`；该文件和写入临时文件已从 Git 跟踪中移出并加入忽略，仓库仅保留空凭据的 `config.example.json` 模板。首次运行若没有 `config.json`，脚本会从模板自动创建。
+
+每轮仍优先复用保存的 Cookie 并重新取得 CSRF 令牌。Cookie 丢失、过期、无法解密，或上传返回 401/登录跳转时，脚本读取保存的账号密码，获取新的 CAS 表单令牌，只尝试重新登录一次；成功后保存新 Cookie、重新检查本轮文件，已成功且未变化的文件会跳过。验证会话的菜单 2 / `--check` 也支持同样的恢复。
+
+账号密码不正确、需要验证码或二次验证、重新登录后仍无法使用会话时，自动模式会停止，错误写入 `.runtime/web-sync.log`，不会循环尝试密码。普通目录权限错误（403）不会触发自动登录。未开启 `AutoLogin` 时，仍保持原来的过期后提示手动登录行为。
+
+选择子菜单 **7** 可关闭自动重新登录并清空配置中的账号密码；已有网盘 Cookie 会保留至其失效。更换密码后，重新选择 6 更新保存的密码。
 
 ### 自选本地文件夹和云盘文件夹
 
@@ -36,13 +58,17 @@
 
 会话保存于 `.runtime/web-session.bin`，由 Windows DPAPI 加密，仅同一台电脑、同一 Windows 用户可解密。仅持久化目标网盘域的 Cookie，CAS 的通用 SSO Cookie 不保存。文件增量状态和日志分别位于 `.runtime/web-state.json`、`.runtime/web-sync.log`，不与原 PowerShell 状态混用。两种实现共享文件锁，避免同时同步。
 
-会话失效时会停止并提示重新登录，不会保存密码或自动反复尝试认证。当前 HTTP 表单版本不支持验证码、二次验证、JavaScript 动态登录或其他登录页结构；如服务器要求这些步骤，需要改用用户在浏览器中完成登录的方案。
+会话失效时，已开启自动登录的配置会尝试恢复一次；未开启时提示手动登录。当前 HTTP 表单版本不支持验证码、二次验证、JavaScript 动态登录或其他登录页结构；如服务器要求这些步骤，需要改用用户在浏览器中完成登录的方案。
 
 也可在此目录使用以下命令：
 
 ```powershell
 # 交互设置本地文件夹和云盘文件夹（不上传）
 python.exe .\web_login_upload.py --configure
+# 保存账号密码并开启自动重新登录（交互输入，先验证）
+python.exe .\web_login_upload.py --save-login
+# 关闭自动重新登录，清除已保存的账号密码
+python.exe .\web_login_upload.py --forget-login
 # 第一步：仅登录验证，不上传
 python.exe .\web_login_upload.py --login
 # 验证已保存会话
@@ -128,6 +154,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\AutoSync.ps1 -Action S
 
 `tests/Test-Modes.ps1` 验证菜单和自动任务的启停逻辑，通过模拟注册函数检查计划任务定义，不启用实际自动同步任务。测试临时数据位于 `tests/.work`（已忽略）。
 
-`python.exe -m unittest discover -s tests -p test_web_login_upload.py -v` 验证 Python 的模拟 CAS 登录、执行令牌、会话加密、过期处理、增量上传和互斥锁；使用模拟传输，不提交真实账号、不访问公司服务器。
+`python.exe -m unittest discover -s tests -p test_web_login_upload.py -v` 验证 Python 的模拟 CAS 登录、执行令牌、会话加密、账号密码保存/清除、自动重新登录及单次尝试限制、增量上传和互斥锁；使用模拟传输，不提交真实账号、不访问公司服务器。
 
 实现参照 [Nextcloud 官方 WebDAV 文档](https://docs.nextcloud.com/server/latest/developer_manual/client_apis/WebDAV/basic.html)。目标网盘的实际 WebDAV 开放情况和账号权限，需首次配置时验证。

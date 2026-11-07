@@ -1,0 +1,13 @@
+{
+  "SourcePath": "\\\\192.168.250.50\\yyf\\demo",
+  "ServerUrl": "https://fileshare-sz.tp-link.com",
+  "WebDavBaseUrl": "",
+  "RemoteParent": "/【实验室文件中转-yinyefeng@tp-link.com.hk】/OGSM",
+  "RemoteFolderName": "demo",
+  "IntervalMinutes": 1,
+  "TimeoutSeconds": 300,
+  "TaskName": "YYF-Demo-Fileshare-Sync",
+  "AutoLogin": false,
+  "Username": "",
+  "Password": ""
+}
