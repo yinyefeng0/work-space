@@ -62,4 +62,16 @@ function Read-Host { param($Prompt); return $global:syncModeTest.answers.Dequeue
 Assert-True ($global:syncModeTest.answers.Count -eq 0) 'Menu supports status, enable, disable, logs and exit without terminating early'
 $sourceText = [IO.File]::ReadAllText((Join-Path $root 'Menu.ps1'), [Text.Encoding]::UTF8)
 Assert-True ($sourceText.Contains("'2' {") -and $sourceText.Contains("'Sync.ps1'")) 'Manual menu entry invokes the same sync script'
+# A harmless Python stand-in verifies the real menu passes --configure.
+$pythonStandIn = @'
+import pathlib
+import sys
+pathlib.Path(__file__).with_name('configure-called.txt').write_text('|'.join(sys.argv[1:]), encoding='utf-8')
+'@
+[IO.File]::WriteAllText((Join-Path $work 'web_login_upload.py'), $pythonStandIn, [Text.Encoding]::UTF8)
+$global:syncModeTest.registered = $null
+foreach ($answer in @('8', '0')) { $global:syncModeTest.answers.Enqueue($answer) }
+& (Join-Path $work 'Menu.ps1')
+Assert-True ((Get-Content -LiteralPath (Join-Path $work 'configure-called.txt') -Raw -Encoding UTF8) -eq '--configure') 'Folder settings menu invokes Python configure mode'
+Assert-True ($null -eq $global:syncModeTest.registered) 'Folder settings menu does not enable automatic updates'
 Write-Host "ALL $($global:syncModeTest.checks) MODE CHECKS PASSED (no task was registered)"

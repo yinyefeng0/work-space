@@ -170,6 +170,48 @@ def read_config(root):
     return config
 
 
+def unquote_input(value):
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+        value = value[1:-1]
+    return value
+
+
+def local_folder(value):
+    path = Path(os.path.expandvars(os.path.expanduser(unquote_input(value))))
+    if not path.is_absolute():
+        raise SyncError('请输入本地文件夹的完整路径，例如 D:\\资料 或 \\\\服务器\\共享目录。')
+    if not path.is_dir():
+        raise SyncError('本地文件夹不存在或不可访问：' + str(path))
+    info = path.lstat()
+    if path.is_symlink() or getattr(info, 'st_file_attributes', 0) & 0x400:
+        raise SyncError('监控目录不能是符号链接或目录联接：' + str(path))
+    return str(path)
+
+
+def cloud_folder(value):
+    """Accept a path relative to Files root, or a Files URL carrying dir=."""
+    value = unquote_input(value)
+    if '://' in value:
+        validate_url(value, hosts=frozenset(('fileshare-sz.tp-link.com',)))
+        paths = urllib.parse.parse_qs(urllib.parse.urlsplit(value).query, keep_blank_values=True).get('dir', [])
+        if len(paths) != 1 or not paths[0]:
+            raise SyncError('网盘链接需要包含 dir= 目录参数；也可以直接填写云盘内的完整文件夹路径。')
+        value = paths[0]  # parse_qs decodes once; preserve literal percent characters in folder names.
+    elif value.startswith('\\\\') or (len(value) >= 2 and value[1] == ':'):
+        raise SyncError('云盘目标需要填写云盘中的路径，例如 /项目资料/备份，而非本地磁盘路径。')
+    if any(ord(char) < 32 for char in value):
+        raise SyncError('云盘目录不能包含控制字符。')
+    parts = [part for part in value.replace('\\', '/').split('/') if part]
+    if not parts or any(part in ('.', '..') for part in parts):
+        raise SyncError('请选择云盘内的具体文件夹，例如 /项目资料/备份；不能使用根目录或 .、..。')
+    return '/' + '/'.join(parts)
+
+
+def target_folder(config):
+    return config['RemoteParent'].rstrip('/') + '/' + config['RemoteFolderName']
+
+
 def source_entries(root):
     if not root.is_dir():
         raise SyncError('来源目录不可访问：' + str(root))
@@ -209,6 +251,30 @@ class WebSync:
         self.token = ''
         self.user_id = ''
         self.dav_base = ''
+
+    def show_folders(self):
+        print('监控本地文件夹：' + self.config['SourcePath'])
+        print('上传云盘文件夹：' + target_folder(self.config))
+
+    def configure_folders(self):
+        current = read_config(self.root)
+        print('\n设置同步文件夹（回车保留当前值；不执行上传）')
+        print('当前本地文件夹：' + current['SourcePath'])
+        source = input('要监控的本地文件夹：').strip() or current['SourcePath']
+        source = local_folder(source)
+        print('当前云盘文件夹：' + target_folder(current))
+        print('可填 /项目资料/备份，或粘贴带 dir= 参数的本网盘文件夹链接。')
+        target = cloud_folder(input('上传到的云盘文件夹：').strip() or target_folder(current))
+        parent, name = target.rsplit('/', 1)
+        with sync_lock(self.runtime):
+            # Preserve unrelated settings if another process changed them during input.
+            updated = read_config(self.root)
+            updated.update({'SourcePath': source, 'RemoteParent': parent or '/', 'RemoteFolderName': name})
+            atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+            self.config = updated
+        print('设置已保存。')
+        self.show_folders()
+        print('本地文件夹的内容将直接上传到上述云盘目录。父目录须已存在，末级目录可在同步时创建。')
 
     def request(self, method, url, data=None, headers=None, follow=False):
         validate_url(url)
@@ -334,7 +400,7 @@ class WebSync:
         self.dav_base = SERVER + '/remote.php/dav/files/' + urllib.parse.quote(self.user_id, safe='')
         parent = self.stat(self.config['RemoteParent'])
         if not parent or not parent['directory']:
-            raise SyncError('目标 OGSM 父目录不存在或不可读，请检查 config.json。')
+            raise SyncError('云盘目标的父目录不存在或不可读：' + self.config['RemoteParent'])
 
     def dav_url(self, path):
         parts = [part for part in path.strip('/').split('/') if part]
@@ -389,10 +455,11 @@ class WebSync:
 
     def once(self):
         with sync_lock(self.runtime):
+            self.config = read_config(self.root)
             source = Path(os.path.abspath(self.config['SourcePath']))
             entries = source_entries(source)  # Fully enumerate before remote writes.
             self.load_session()
-            target = self.config['RemoteParent'].rstrip('/') + '/' + self.config['RemoteFolderName']
+            target = target_folder(self.config)
             scope = str(source) + '|' + self.dav_base + '|' + target
             state_path = self.runtime / 'web-state.json'
             state = json.loads(state_path.read_text(encoding='utf-8')) if state_path.exists() else {}
@@ -453,6 +520,8 @@ class WebSync:
             return uploaded, unchanged
 
     def watch(self):
+        self.config = read_config(self.root)
+        self.show_folders()
         print('自动更新已开始；保持此窗口开启，按 Ctrl+C 停止。')
         try:
             while True:
@@ -468,7 +537,10 @@ class WebSync:
 
     def menu(self):
         while True:
-            print('\n===== Python 网页会话上传 =====\n1. 网页登录并验证（不上传）\n2. 验证已保存会话\n3. 手动更新一次\n4. 自动更新（保持窗口开启；Ctrl+C 停止）\n0. 返回')
+            self.config = read_config(self.root)
+            print('\n===== Python 网页会话上传 =====')
+            self.show_folders()
+            print('1. 网页登录并验证（不上传）\n2. 验证已保存会话\n3. 手动更新一次\n4. 自动更新（保持窗口开启；Ctrl+C 停止）\n5. 设置本地监控文件夹和云盘目标文件夹\n0. 返回')
             choice = input('请选择：').strip()
             if choice == '0':
                 return
@@ -485,8 +557,10 @@ class WebSync:
                     self.once()
                 elif choice == '4':
                     self.watch()
+                elif choice == '5':
+                    self.configure_folders()
                 else:
-                    print('请输入 0 到 4。')
+                    print('请输入 0 到 5。')
             except KeyboardInterrupt:
                 print('\n操作已取消。')
             except (SyncError, OSError, ValueError) as error:
@@ -496,12 +570,14 @@ class WebSync:
 def main():
     parser = argparse.ArgumentParser(description='CAS 网页会话登录和单向上传；不保存账号密码。')
     group = parser.add_mutually_exclusive_group()
-    for action in ('login', 'check', 'once', 'watch', 'menu'):
+    for action in ('login', 'check', 'once', 'watch', 'menu', 'configure'):
         group.add_argument('--' + action, action='store_true')
     args = parser.parse_args()
     try:
         client = WebSync()
-        if args.login:
+        if args.configure:
+            client.configure_folders()
+        elif args.login:
             with sync_lock(client.runtime):
                 client.login()
         elif args.check:

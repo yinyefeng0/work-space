@@ -225,10 +225,89 @@ class WebLoginTests(unittest.TestCase):
         self.assertEqual(self.client.once(), (1, 1))
 
     def test_missing_source_does_not_make_remote_requests(self):
-        self.client.config['SourcePath'] = str(self.root / 'missing')
+        config = web.read_config(self.root)
+        config['SourcePath'] = str(self.root / 'missing')
+        (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
         with self.assertRaises(web.SyncError):
             self.client.once()
         self.assertEqual(self.site.calls, [])
+
+    def test_folder_configuration_is_saved_without_login_or_upload(self):
+        source = self.root / '自选 文件夹'
+        source.mkdir()
+        original = web.read_config(self.root)
+        original['CustomOption'] = 'keep me'
+        (self.root / 'config.json').write_text(json.dumps(original), encoding='utf-8')
+        with patch('builtins.input', side_effect=['"' + str(source) + '"', '/目标/OGSM/自选备份']):
+            self.client.configure_folders()
+        saved = web.read_config(self.root)
+        self.assertEqual(saved['SourcePath'], str(source))
+        self.assertEqual(saved['RemoteParent'], '/目标/OGSM')
+        self.assertEqual(saved['RemoteFolderName'], '自选备份')
+        self.assertEqual(saved['CustomOption'], 'keep me')
+        self.assertEqual(self.site.calls, [])
+
+    def test_empty_inputs_keep_existing_paths(self):
+        before = web.read_config(self.root)
+        with patch('builtins.input', side_effect=['', '']):
+            self.client.configure_folders()
+        self.assertEqual(web.read_config(self.root), before)
+
+    def test_invalid_paths_leave_config_unchanged(self):
+        path = self.root / 'config.json'
+        before = path.read_bytes()
+        for answers in ([str(self.root / 'missing')], [str(self.source), '/目标/../错误']):
+            with self.subTest(answers=answers), patch('builtins.input', side_effect=answers):
+                with self.assertRaises(web.SyncError):
+                    self.client.configure_folders()
+            self.assertEqual(path.read_bytes(), before)
+
+    def test_cloud_link_is_decoded_once_and_targets_exact_selected_folder(self):
+        from urllib.parse import urlencode
+        target = '/目标/OGSM/备份 %2F #+ &'
+        url = web.SERVER + '/index.php/apps/files/files/123?' + urlencode({'dir': target})
+        with patch('builtins.input', side_effect=['', url]):
+            self.client.configure_folders()
+        self.login()
+        (self.source / 'file.txt').write_bytes(b'contents')
+        self.client.once()
+        self.assertEqual(self.site.files[target + '/file.txt'], b'contents')
+        self.assertNotIn(target + '/source/file.txt', self.site.files)
+
+    def test_changed_source_and_cloud_target_refresh_scope_and_keep_old_uploads(self):
+        self.login()
+        (self.source / 'file.txt').write_bytes(b'same contents')
+        self.assertEqual(self.client.once(), (1, 0))
+        another = self.root / 'another'
+        another.mkdir()
+        (another / 'file.txt').write_bytes(b'same contents')
+        with patch('builtins.input', side_effect=[str(another), '']):
+            self.client.configure_folders()
+        self.assertEqual(self.client.once(), (1, 0))
+        with patch('builtins.input', side_effect=['', '/目标/OGSM/new-target']):
+            self.client.configure_folders()
+        self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(self.client.once(), (0, 1))
+        self.assertIn('/目标/OGSM/demo/file.txt', self.site.files)
+        self.assertIn('/目标/OGSM/new-target/file.txt', self.site.files)
+
+    def test_folder_menu_option_and_configure_command(self):
+        with patch('builtins.input', side_effect=['5', '', '/目标/OGSM/menu-target', '0']):
+            self.client.menu()
+        self.assertEqual(web.target_folder(web.read_config(self.root)), '/目标/OGSM/menu-target')
+        with patch.object(web, 'WebSync', return_value=self.client), patch('sys.argv', ['web_login_upload.py', '--configure']), patch('builtins.input', side_effect=['', '/目标/OGSM/cli-target']):
+            self.assertEqual(web.main(), 0)
+        self.assertEqual(web.target_folder(web.read_config(self.root)), '/目标/OGSM/cli-target')
+        self.assertEqual(self.site.calls, [])
+
+    def test_missing_selected_cloud_parent_is_reported_before_remote_writes(self):
+        self.login()
+        with patch('builtins.input', side_effect=['', '/不存在的父目录/backup']):
+            self.client.configure_folders()
+        count = len(self.site.calls)
+        with self.assertRaisesRegex(web.SyncError, '父目录不存在或不可读'):
+            self.client.once()
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls[count:]))
 
     def test_exclusive_lock(self):
         with web.sync_lock(self.client.runtime):
@@ -238,6 +317,21 @@ class WebLoginTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_cloud_paths_and_rejected_inputs(self):
+        self.assertEqual(web.cloud_folder('"项目/中文 文件夹/"'), '/项目/中文 文件夹')
+        self.assertEqual(web.cloud_folder('/项目/含%2F字符'), '/项目/含%2F字符')
+        for value in ('/', '', '/a/../b', 'C:\\local', '\\\\server\\share',
+                      web.SERVER + '/index.php/apps/files/files/123',
+                      'https://evil.example/?dir=/a', web.SERVER + '/?dir=/a&dir=/b'):
+            with self.subTest(value=value), self.assertRaises(web.SyncError):
+                web.cloud_folder(value)
+
+    @unittest.skipUnless(os.name == 'nt', 'Windows path syntax')
+    def test_unc_local_folder_syntax(self):
+        from types import SimpleNamespace
+        with patch.object(Path, 'is_dir', return_value=True), patch.object(Path, 'is_symlink', return_value=False), patch.object(Path, 'lstat', return_value=SimpleNamespace(st_file_attributes=0)):
+            self.assertEqual(web.local_folder('"\\\\192.168.250.50\\yyf\\demo"'), '\\\\192.168.250.50\\yyf\\demo')
+
     def test_cas_action_preserves_service_query(self):
         action = web.login_action('https://logincas.tp-link.com:8443/login?service=https%3A%2F%2Ffileshare-sz.tp-link.com', 'login')
         self.assertIn('service=', action)
