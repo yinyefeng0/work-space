@@ -11,6 +11,7 @@ while ($true) {
     Write-Host '6. 查看最近同步日志'
     Write-Host '7. Python 网页登录 / 上传（CAS 方案）'
     Write-Host '8. 设置本地监控文件夹和云盘目标文件夹'
+    Write-Host '9. 管理多组任务 / 设置首次同步方式 / 重建基线'
     Write-Host '0. 退出菜单'
     $choice = Read-Host '请选择'
     try {
@@ -36,8 +37,12 @@ while ($true) {
                 $python = Get-Command python.exe -ErrorAction Stop
                 & $python.Source (Join-Path $PSScriptRoot 'web_login_upload.py') --configure
             }
+            '9' {
+                $python = Get-Command python.exe -ErrorAction Stop
+                & $python.Source (Join-Path $PSScriptRoot 'web_login_upload.py') --manage-jobs
+            }
             '0' { return }
-            default { Write-Host '请输入 0 到 8。' }
+            default { Write-Host '请输入 0 到 9。' }
         }
     } catch { Write-Host ('操作失败：' + $_.Exception.Message) -ForegroundColor Red }
 }

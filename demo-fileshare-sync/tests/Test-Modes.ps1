@@ -76,6 +76,9 @@ foreach ($answer in @('8', '0')) { $global:syncModeTest.answers.Enqueue($answer)
 & (Join-Path $work 'Menu.ps1')
 Assert-True ((Get-Content -LiteralPath (Join-Path $work 'configure-called.txt') -Raw -Encoding UTF8) -eq '--configure') 'Folder settings menu invokes Python configure mode'
 Assert-True ($null -eq $global:syncModeTest.registered) 'Folder settings menu does not enable automatic updates'
+foreach ($answer in @('9', '0')) { $global:syncModeTest.answers.Enqueue($answer) }
+& (Join-Path $work 'Menu.ps1')
+Assert-True ((Get-Content -LiteralPath (Join-Path $work 'configure-called.txt') -Raw -Encoding UTF8) -eq '--manage-jobs') 'Multi-task menu invokes Python task manager'
 $bootstrap = Join-Path $work 'bootstrap'
 $null = New-Item -ItemType Directory -Path $bootstrap
 Copy-Item -LiteralPath (Join-Path $root 'config.example.json') -Destination (Join-Path $bootstrap 'config.example.json')
@@ -83,4 +86,32 @@ Import-Module (Join-Path $root 'Sync.Core.psm1') -Force
 $bootstrapConfig = Read-SyncConfig $bootstrap
 Assert-True (Test-Path -LiteralPath (Join-Path $bootstrap 'config.json')) 'PowerShell creates missing local config from template'
 Assert-True (-not $bootstrapConfig.AutoLogin -and $bootstrapConfig.Password -eq '') 'Template contains no saved password and defaults to manual authentication'
+Assert-True (-not (Test-PythonSyncMode $bootstrapConfig)) 'Legacy single-folder config keeps its original backend'
+$multiConfig = Get-Content -LiteralPath (Join-Path $work 'config.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$multiConfig.SyncJobs = @([pscustomobject]@{ SourcePath = $work; RemotePath = '/test/one'; InitialSync = 'skip_existing' })
+$multiConfig | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $work 'config.json') -Encoding UTF8
+Assert-True (Test-PythonSyncMode $multiConfig) 'Multi-folder config selects Python backend'
+& (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $work 'Sync.ps1')
+Assert-True ($LASTEXITCODE -eq 0 -and (Get-Content -LiteralPath (Join-Path $work 'configure-called.txt') -Raw -Encoding UTF8) -eq '--once') 'Scheduled sync wrapper dispatches Python without taking its file lock'
+$global:syncModeTest.existing = $null
+[IO.File]::WriteAllText((Join-Path $work '.runtime\web-session.bin'), 'test placeholder; not decrypted')
+& $scriptPath -Action Enable
+Assert-True ($global:syncModeTest.started -eq $multiConfig.TaskName) 'Multi-folder scheduled task can use a saved Python session'
+$authWrapper = @'
+Import-Module ScheduledTasks
+function Get-ScheduledTask {
+    param($TaskName, $ErrorAction)
+    return [pscustomobject]@{ Actions = @([pscustomobject]@{ Arguments = '-File "' + (Join-Path $PSScriptRoot 'Sync.ps1') + '"' }) }
+}
+function Disable-ScheduledTask {
+    param($TaskName)
+    [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'paused.txt'), $TaskName)
+}
+& (Join-Path $PSScriptRoot 'Sync.ps1')
+exit $LASTEXITCODE
+'@
+[IO.File]::WriteAllText((Join-Path $work 'Auth-Pause-Test.ps1'), $authWrapper, [Text.Encoding]::UTF8)
+[IO.File]::WriteAllText((Join-Path $work 'web_login_upload.py'), ($pythonStandIn + "`n" + 'sys.exit(2)'), [Text.Encoding]::UTF8)
+& (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $work 'Auth-Pause-Test.ps1')
+Assert-True ($LASTEXITCODE -eq 2 -and (Get-Content -LiteralPath (Join-Path $work 'paused.txt') -Raw) -eq $multiConfig.TaskName) 'Authentication failure pauses only the owned scheduled task (mocked)'
 Write-Host "ALL $($global:syncModeTest.checks) MODE CHECKS PASSED (no task was registered)"

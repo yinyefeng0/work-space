@@ -4,10 +4,16 @@
   "WebDavBaseUrl": "",
   "RemoteParent": "/【实验室文件中转-yinyefeng@tp-link.com.hk】/OGSM",
   "RemoteFolderName": "demo",
+  "InitialSync": "upload_all",
+  "SyncJobs": null,
   "IntervalMinutes": 1,
   "TimeoutSeconds": 300,
   "TaskName": "YYF-Demo-Fileshare-Sync",
   "AutoLogin": false,
   "Username": "",
-  "Password": ""
+  "Password": "",
+  "TotpSecret": "",
+  "TotpDigits": 6,
+  "TotpPeriod": 30,
+  "TotpAlgorithm": "SHA1"
 }

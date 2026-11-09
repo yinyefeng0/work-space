@@ -1,12 +1,19 @@
+# -*- coding: utf-8 -*-
 """Python 3.7+ CAS login + cookie-authenticated Nextcloud upload (stdlib only)."""
 import argparse
+import base64
+import binascii
 import ctypes
+import gc
 import getpass
 import hashlib
+import hmac
 import http.cookiejar
+import http.client
 import json
 import os
 import sys
+import struct
 import time
 import urllib.error
 import urllib.parse
@@ -21,6 +28,14 @@ SERVER = 'https://fileshare-sz.tp-link.com'
 AUTH_HOSTS = frozenset(('fileshare-sz.tp-link.com', 'logincas.tp-link.com'))
 DAV_PROPS = b'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getetag/><d:getcontentlength/></d:prop></d:propfind>'
 NS = {'d': 'DAV:'}
+RESPONSE_CHUNK_BYTES = 16 * 1024
+MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+_DPAPI = None
+
+
+class _DataBlob(ctypes.Structure):
+    # A single reusable type prevents ctypes' pointer-type cache growing per call.
+    _fields_ = [('length', ctypes.c_uint32), ('data', ctypes.POINTER(ctypes.c_ubyte))]
 
 
 class SyncError(Exception):
@@ -28,6 +43,18 @@ class SyncError(Exception):
 
 
 class LoginRequired(SyncError):
+    pass
+
+
+class SecondFactorRequired(LoginRequired):
+    pass
+
+
+class TotpRejected(LoginRequired):
+    pass
+
+
+class MemoryPressureError(SyncError):
     pass
 
 
@@ -92,33 +119,123 @@ def login_action(page_url, action):
     return validate_url(target)
 
 
-def protect(data, decrypt=False):
-    """Windows DPAPI, current user, without displaying any OS prompt."""
+def totp_challenge(page, page_url):
+    if urllib.parse.urlsplit(page_url).hostname != 'logincas.tp-link.com':
+        return None
+    matches = []
+    for form in page.forms:
+        if form['method'] != 'post' or 'execution' not in form['fields'] or 'password' in form['inputs']:
+            continue
+        fields = [name for name, kind in form['inputs'].items()
+                  if name.lower() in ('token', 'totp', 'otp', 'otp_token', 'onetimepassword', 'verificationcode')
+                  and kind in ('text', 'password', 'tel', 'number')]
+        if len(fields) == 1:
+            matches.append((form, fields[0]))
+    if len(matches) > 1:
+        raise SecondFactorRequired('检测到多个二次认证表单，无法确定要提交哪一个。')
+    return matches[0] if matches else None
+
+
+def totp_settings(value, defaults=None):
+    defaults = defaults or {}
+    secret = value.strip() if isinstance(value, str) else ''
+    digits = defaults.get('TotpDigits', 6)
+    period = defaults.get('TotpPeriod', 30)
+    algorithm = defaults.get('TotpAlgorithm', 'SHA1')
+    if secret.lower().startswith('otpauth://'):
+        parsed = urllib.parse.urlsplit(secret)
+        if parsed.netloc.lower() != 'totp':
+            raise SyncError('需要 TOTP 类型的 otpauth 链接。')
+        query = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+        if any(len(query[key]) != 1 for key in ('secret', 'digits', 'period', 'algorithm') if key in query):
+            raise SyncError('TOTP 链接中包含重复参数。')
+        secret = query.get('secret', [''])[0]
+        digits = query.get('digits', [6])[0]
+        period = query.get('period', [30])[0]
+        algorithm = query.get('algorithm', ['SHA1'])[0]
+    secret = ''.join(secret.split()).upper().rstrip('=')
+    try:
+        key = base64.b32decode(secret + '=' * (-len(secret) % 8), casefold=True)
+        digits, period = int(digits), int(period)
+        algorithm = str(algorithm).upper().replace('-', '')
+        if not key or digits not in (6, 8) or period <= 0 or algorithm not in ('SHA1', 'SHA256', 'SHA512'):
+            raise ValueError()
+    except (ValueError, TypeError, binascii.Error):
+        raise SyncError('TOTP 设置无效：请检查 Base32 密钥、6/8 位数字、正数周期和 SHA1/SHA256/SHA512 算法。') from None
+    return {'TotpSecret': secret, 'TotpDigits': digits, 'TotpPeriod': period, 'TotpAlgorithm': algorithm}
+
+
+def generate_totp(settings, timestamp=None):
+    timestamp = time.time() if timestamp is None else timestamp
+    if timestamp < 0:
+        raise SyncError('系统时间无效，无法生成 TOTP。')
+    secret = settings['TotpSecret']
+    key = base64.b32decode(secret + '=' * (-len(secret) % 8), casefold=True)
+    counter = int(timestamp) // settings['TotpPeriod']
+    algorithm = {'SHA1': hashlib.sha1, 'SHA256': hashlib.sha256, 'SHA512': hashlib.sha512}[settings['TotpAlgorithm']]
+    digest = hmac.new(key, struct.pack('>Q', counter), algorithm).digest()
+    offset = digest[-1] & 15
+    number = struct.unpack('>I', digest[offset:offset + 4])[0] & 0x7fffffff
+    return str(number % (10 ** settings['TotpDigits'])).zfill(settings['TotpDigits'])
+
+
+def dpapi_functions():
+    global _DPAPI
     if os.name != 'nt':
         raise SyncError('会话加密保存需要 Windows。')
-    from ctypes import wintypes
+    if _DPAPI is None:
+        from ctypes import wintypes
+        library = ctypes.WinDLL('crypt32', use_last_error=True)
+        kernel = ctypes.WinDLL('kernel32', use_last_error=True)
+        kernel.LocalFree.argtypes = [ctypes.c_void_p]
+        kernel.LocalFree.restype = ctypes.c_void_p
+        for function in (library.CryptProtectData, library.CryptUnprotectData):
+            function.argtypes = [ctypes.POINTER(_DataBlob), ctypes.c_void_p, ctypes.c_void_p,
+                                 ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD,
+                                 ctypes.POINTER(_DataBlob)]
+            function.restype = wintypes.BOOL
+        _DPAPI = (library, kernel)
+    return _DPAPI
 
-    class Blob(ctypes.Structure):
-        _fields_ = [('length', wintypes.DWORD), ('data', ctypes.POINTER(ctypes.c_ubyte))]
 
+def protect(data, decrypt=False):
+    """Windows DPAPI, current user, without displaying any OS prompt."""
+    library, kernel = dpapi_functions()
     buffer = ctypes.create_string_buffer(data)
-    incoming = Blob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_ubyte)))
-    outgoing = Blob()
-    library = ctypes.WinDLL('crypt32', use_last_error=True)
-    kernel = ctypes.WinDLL('kernel32', use_last_error=True)
-    kernel.LocalFree.argtypes = [ctypes.c_void_p]
-    kernel.LocalFree.restype = ctypes.c_void_p
+    incoming = _DataBlob(len(data), ctypes.cast(buffer, ctypes.POINTER(ctypes.c_ubyte)))
+    outgoing = _DataBlob()
     function = library.CryptUnprotectData if decrypt else library.CryptProtectData
-    function.argtypes = [ctypes.POINTER(Blob), ctypes.c_void_p, ctypes.c_void_p,
-                         ctypes.c_void_p, ctypes.c_void_p, wintypes.DWORD,
-                         ctypes.POINTER(Blob)]
-    function.restype = wintypes.BOOL
     if not function(ctypes.byref(incoming), None, None, None, None, 1, ctypes.byref(outgoing)):
         raise SyncError('Windows 会话加密/解密失败；请用创建会话的 Windows 账号重新登录。')
     try:
         return ctypes.string_at(outgoing.data, outgoing.length)
     finally:
         kernel.LocalFree(ctypes.cast(outgoing.data, ctypes.c_void_p))
+
+
+def read_response_body(response, limit=MAX_RESPONSE_BYTES):
+    """Bound total response size without a large preallocation for tiny XML replies."""
+    length = response.headers.get('Content-Length')
+    try:
+        length = int(length) if length is not None else None
+    except (TypeError, ValueError):
+        length = None
+    if length is not None and length > limit:
+        raise SyncError('网盘响应超过大小上限（4 MB），已停止读取。')
+    body = bytearray()
+    try:
+        while True:
+            # Read one byte beyond the limit to detect oversized chunked responses.
+            chunk = response.read(min(RESPONSE_CHUNK_BYTES, limit - len(body) + 1))
+            if not chunk:
+                if length is not None and length >= 0 and len(body) != length:
+                    raise SyncError('网盘响应读取不完整，下次同步将重试。')
+                return bytes(body)
+            body.extend(chunk)
+            if len(body) > limit:
+                raise SyncError('网盘响应超过大小上限（4 MB），已停止读取。')
+    finally:
+        body.clear()
 
 
 def atomic_write(path, data):
@@ -169,10 +286,11 @@ def read_config(root):
     config = json.loads(path.read_text(encoding='utf-8-sig'))
     if config['ServerUrl'].rstrip('/') != SERVER:
         raise SyncError('此登录实现仅用于配置的 fileshare-sz 网盘。')
-    if config['RemoteFolderName'] in ('', '.', '..') or any(c in config['RemoteFolderName'] for c in '/\\'):
+    if config.get('SyncJobs') is None and (config['RemoteFolderName'] in ('', '.', '..') or any(c in config['RemoteFolderName'] for c in '/\\')):
         raise SyncError('RemoteFolderName 必须是单个目录名。')
     if int(config['IntervalMinutes']) < 1 or int(config['TimeoutSeconds']) < 1:
         raise SyncError('间隔和超时必须大于零。')
+    sync_jobs(config)
     return config
 
 
@@ -218,6 +336,54 @@ def target_folder(config):
     return config['RemoteParent'].rstrip('/') + '/' + config['RemoteFolderName']
 
 
+def sync_jobs(config):
+    raw = config.get('SyncJobs')
+    if raw is None:
+        raw = [{'SourcePath': config['SourcePath'], 'RemotePath': target_folder(config),
+                'InitialSync': config.get('InitialSync', 'upload_all')}]
+    if not isinstance(raw, list):
+        raise SyncError('SyncJobs 必须是任务数组，或为 null 以使用原单组配置。')
+    jobs, seen = [], set()
+    for index, item in enumerate(raw):
+        if not isinstance(item, dict) or not isinstance(item.get('SourcePath'), str) or not item['SourcePath'].strip():
+            raise SyncError('第 {} 组任务缺少本地 SourcePath。'.format(index + 1))
+        if not isinstance(item.get('RemotePath'), str):
+            raise SyncError('第 {} 组任务缺少云盘 RemotePath。'.format(index + 1))
+        target = cloud_folder(item['RemotePath'])
+        mode = item.get('InitialSync', config.get('InitialSync', 'upload_all'))
+        if mode not in ('upload_all', 'skip_existing') or not isinstance(item.get('Enabled', True), bool):
+            raise SyncError('任务 InitialSync 应为 upload_all / skip_existing，Enabled 应为 true / false。')
+        source = str(Path(os.path.abspath(os.path.expandvars(os.path.expanduser(item['SourcePath'])))))
+        identity = (os.path.normcase(source), target)
+        if identity in seen:
+            raise SyncError('本地和云盘路径完全相同的任务不能重复添加。')
+        seen.add(identity)
+        jobs.append({'Name': str(item.get('Name') or '任务{}'.format(index + 1)),
+                     'SourcePath': source, 'RemotePath': target, 'InitialSync': mode,
+                     'Enabled': item.get('Enabled', True)})
+    return jobs
+
+
+def job_scope(job, dav_base):
+    return job['SourcePath'] + '|' + dav_base + '|' + job['RemotePath']
+
+
+def scope_key(scope):
+    return hashlib.sha256(scope.encode('utf-8')).hexdigest()
+
+
+def load_sync_state(path):
+    if not path.exists():
+        return {'version': 2, 'jobs': {}}
+    saved = json.loads(path.read_text(encoding='utf-8'))
+    if saved.get('version') == 2 and isinstance(saved.get('jobs'), dict):
+        return saved
+    if isinstance(saved.get('scope'), str) and isinstance(saved.get('files'), dict):
+        return {'version': 2, 'jobs': {scope_key(saved['scope']):
+                {'scope': saved['scope'], 'initialized': True, 'files': saved['files']}}}
+    raise SyncError('同步状态文件格式无效，已停止；请保留原状态文件并检查。')
+
+
 def source_entries(root):
     if not root.is_dir():
         raise SyncError('来源目录不可访问：' + str(root))
@@ -257,30 +423,112 @@ class WebSync:
         self.token = ''
         self.user_id = ''
         self.dav_base = ''
+        self._last_totp_counter = None
 
     def show_folders(self):
-        print('监控本地文件夹：' + self.config['SourcePath'])
-        print('上传云盘文件夹：' + target_folder(self.config))
+        jobs = sync_jobs(self.config)
+        if not jobs:
+            print('尚未配置同步任务，请通过菜单 10 添加。')
+        for index, job in enumerate(jobs, 1):
+            print('[{}] {}（{}；首次{}）'.format(index, job['Name'], '启用' if job['Enabled'] else '停用',
+                  '只建基线、不上传' if job['InitialSync'] == 'skip_existing' else '全量上传'))
+            print('    本地：' + job['SourcePath'])
+            print('    云盘：' + job['RemotePath'])
 
     def configure_folders(self):
         current = read_config(self.root)
+        jobs = sync_jobs(current)
+        if not jobs:
+            raise SyncError('没有任务，请通过菜单 10 添加。')
+        first = jobs[0]
         print('\n设置同步文件夹（回车保留当前值；不执行上传）')
-        print('当前本地文件夹：' + current['SourcePath'])
-        source = input('要监控的本地文件夹：').strip() or current['SourcePath']
+        print('当前本地文件夹：' + first['SourcePath'])
+        source = input('要监控的本地文件夹：').strip() or first['SourcePath']
         source = local_folder(source)
-        print('当前云盘文件夹：' + target_folder(current))
+        print('当前云盘文件夹：' + first['RemotePath'])
         print('可填 /项目资料/备份，或粘贴带 dir= 参数的本网盘文件夹链接。')
-        target = cloud_folder(input('上传到的云盘文件夹：').strip() or target_folder(current))
+        target = cloud_folder(input('上传到的云盘文件夹：').strip() or first['RemotePath'])
         parent, name = target.rsplit('/', 1)
         with sync_lock(self.runtime):
             # Preserve unrelated settings if another process changed them during input.
             updated = read_config(self.root)
             updated.update({'SourcePath': source, 'RemoteParent': parent or '/', 'RemoteFolderName': name})
+            if updated.get('SyncJobs') is not None:
+                jobs = sync_jobs(updated)
+                jobs[0].update({'SourcePath': source, 'RemotePath': target})
+                updated['SyncJobs'] = jobs
+                sync_jobs(updated)
             atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
             self.config = updated
         print('设置已保存。')
         self.show_folders()
         print('本地文件夹的内容将直接上传到上述云盘目录。父目录须已存在，末级目录可在同步时创建。')
+
+    def save_jobs(self, jobs):
+        with sync_lock(self.runtime):
+            updated = read_config(self.root)
+            updated['SyncJobs'] = jobs
+            sync_jobs(updated)
+            if jobs:
+                parent, name = jobs[0]['RemotePath'].rsplit('/', 1)
+                updated.update({'SourcePath': jobs[0]['SourcePath'], 'RemoteParent': parent or '/',
+                                'RemoteFolderName': name})
+            atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+            self.config = updated
+
+    def select_job(self, jobs):
+        value = input('任务编号：').strip()
+        if not value.isdigit() or not 1 <= int(value) <= len(jobs):
+            raise SyncError('任务编号无效。')
+        return int(value) - 1
+
+    def select_initial_mode(self, current='skip_existing'):
+        print('首次同步：1.上传全部文件  2.只记录现有文件，以后上传新增和修改的文件')
+        default = '2' if current == 'skip_existing' else '1'
+        choice = input('请选择 [{}]：'.format(default)).strip() or default
+        if choice not in ('1', '2'):
+            raise SyncError('请输入 1 或 2。')
+        return 'skip_existing' if choice == '2' else 'upload_all'
+
+    def manage_jobs(self):
+        while True:
+            self.config = read_config(self.root)
+            jobs = sync_jobs(self.config)
+            self.show_folders()
+            print('1.添加任务  2.编辑任务路径  3.启用/停用任务  4.移除任务\n5.设置首次同步方式  6.重建所选任务基线（当前全部文件不上传）  0.返回')
+            action = input('请选择：').strip()
+            if action == '0':
+                return
+            try:
+                if action == '1':
+                    source = local_folder(input('本地监控文件夹：'))
+                    target = cloud_folder(input('云盘目标路径或文件夹链接：'))
+                    mode = self.select_initial_mode()
+                    jobs.append({'Name': '任务{}'.format(len(jobs) + 1), 'SourcePath': source,
+                                 'RemotePath': target, 'InitialSync': mode, 'Enabled': True})
+                elif action in ('2', '3', '4', '5', '6'):
+                    index = self.select_job(jobs)
+                    if action == '2':
+                        jobs[index]['SourcePath'] = local_folder(input('本地文件夹 [回车保留]：').strip() or jobs[index]['SourcePath'])
+                        jobs[index]['RemotePath'] = cloud_folder(input('云盘文件夹 [回车保留]：').strip() or jobs[index]['RemotePath'])
+                    elif action == '3':
+                        jobs[index]['Enabled'] = not jobs[index]['Enabled']
+                    elif action == '4':
+                        jobs.pop(index)
+                    elif action == '5':
+                        jobs[index]['InitialSync'] = self.select_initial_mode(jobs[index]['InitialSync'])
+                        print('此选项只影响尚未建立状态的任务；已有任务可选择 6 立即重建基线。')
+                    else:
+                        print('重建基线后，当前已有文件（含尚未上传的修改）会被视为现状，以后发生变化才上传。')
+                        if input('确认重建？输入 YES：').strip().upper() == 'YES':
+                            self.baseline_job(index)
+                        continue
+                else:
+                    raise SyncError('请输入 0 到 6。')
+                self.save_jobs(jobs)
+                print('任务设置已保存；移除任务不会删除本地或云盘文件。')
+            except (SyncError, OSError, ValueError) as error:
+                print('操作失败：' + str(error))
 
     def reset_session(self):
         self.cookies.clear()
@@ -315,6 +563,48 @@ class WebSync:
             self.config = updated
         print('自动重新登录已关闭，config.json 中保存的账号密码已清除；当前会话可继续使用。')
 
+    def configure_totp(self):
+        current = read_config(self.root)
+        value = getpass.getpass('TOTP Base32 密钥或 otpauth:// 链接（隐藏输入；回车保留已有密钥）：')
+        value = value.strip() or current.get('TotpSecret', '')
+        if not value:
+            raise SyncError('TOTP 密钥为空，未保存设置。')
+        settings = totp_settings(value, current)
+        with sync_lock(self.runtime):
+            updated = read_config(self.root)
+            updated.update(settings)
+            atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+            self.config = updated
+            self._last_totp_counter = None
+        print('TOTP 密钥已保存至本地 config.json；遇到 CAS 二次认证时将自动生成动态码。')
+        print('参数：{} 位，{} 秒，{}。请确保电脑时间准确。'.format(settings['TotpDigits'], settings['TotpPeriod'], settings['TotpAlgorithm']))
+
+    def forget_totp(self):
+        with sync_lock(self.runtime):
+            updated = read_config(self.root)
+            updated['TotpSecret'] = ''
+            atomic_write(self.root / 'config.json', (json.dumps(updated, ensure_ascii=False, indent=2) + '\n').encode('utf-8'))
+            self.config = updated
+            self._last_totp_counter = None
+        print('TOTP 密钥已清除，后续二次认证将提示手动输入动态码。')
+
+    def automatic_totp(self):
+        settings = totp_settings(self.config.get('TotpSecret', ''), self.config)
+        now = time.time()
+        period = settings['TotpPeriod']
+        counter = int(now) // period
+        remaining = period - (now % period)
+        if remaining < min(3, period / 10.0) or counter == self._last_totp_counter:
+            print('等待下一个 TOTP 时间窗口，避免提交即将过期或已使用的动态码。')
+            time.sleep(remaining + 0.2)
+            now = time.time()
+            counter = int(now) // period
+            if counter == self._last_totp_counter:
+                raise SecondFactorRequired('系统时间未正常前进，未重复提交同一时间窗口的动态码。')
+        code = generate_totp(settings, now)
+        self._last_totp_counter = counter
+        return code
+
     def auto_login(self, reason):
         self.config = read_config(self.root)
         if self.config.get('AutoLogin') is not True:
@@ -327,7 +617,11 @@ class WebSync:
         self.log('AUTO_LOGIN 会话不可用，尝试使用配置中的账号密码重新登录一次。')
         self.reset_session()
         try:
-            self.login(username, password)
+            self.login(username, password, allow_totp=sys.stdin.isatty(), check_folders=False)
+        except MemoryPressureError:
+            raise  # Resource pressure should retry next cycle, not become an authentication failure.
+        except (SecondFactorRequired, TotpRejected):
+            raise  # Keep second-factor errors distinct from a primary-password failure.
         except (SyncError, OSError, ValueError):
             # Do not include server response bodies or credential values in errors.
             self.log('AUTO_LOGIN_FAILED 自动登录失败，已停止；请检查账号密码、认证步骤及目标目录权限。')
@@ -341,6 +635,7 @@ class WebSync:
                 self.load_session()
             except LoginRequired as reason:
                 self.auto_login(reason)
+                self.verify()
             self.save_session()
 
     def request(self, method, url, data=None, headers=None, follow=False):
@@ -354,15 +649,19 @@ class WebSync:
         request = urllib.request.Request(url, data=data, headers=request_headers, method=method)
         opener = self.opener if follow else self.direct
         try:
-            response = opener.open(request, timeout=int(self.config['TimeoutSeconds']))
-        except urllib.error.HTTPError as error:
-            response = error
-        except (urllib.error.URLError, OSError):
-            raise SyncError('网络请求失败，请检查网络、服务器或证书。') from None
-        with response:
-            # Never include cookies, query tokens or response bodies in errors/logs.
-            body = response.read(4 * 1024 * 1024)
-            return response.code, dict(response.headers.items()), body, response.url
+            try:
+                response = opener.open(request, timeout=int(self.config['TimeoutSeconds']))
+            except urllib.error.HTTPError as error:
+                response = error
+            with response:
+                # Never include cookies, query tokens or response bodies in errors/logs.
+                body = read_response_body(response)
+                return response.code, dict(response.headers.items()), body, response.url
+        except MemoryError:
+            gc.collect()
+            raise MemoryPressureError('读取网盘响应时内存不足，已关闭连接；下次同步将重试。') from None
+        except (urllib.error.URLError, OSError, http.client.HTTPException):
+            raise SyncError('网络请求或响应读取失败，请检查网络、服务器或证书；下次同步将重试。') from None
 
     def page(self, url, require_session=False):
         status, _, body, final_url = self.request('GET', url, follow=True)
@@ -374,48 +673,110 @@ class WebSync:
         page.feed(body.decode('utf-8', 'replace'))
         return page, final_url
 
-    def login(self, username=None, password=None):
+    def submit_auth_form(self, form, page_url, values):
+        action = login_action(page_url, form['action'])
+        fields = dict(form['fields'])
+        fields.update(values)
+        payload = urllib.parse.urlencode(fields).encode('utf-8')
+        try:
+            return self.request('POST', action, payload,
+                {'Content-Type': 'application/x-www-form-urlencoded',
+                 'Referer': page_url, 'Origin': urllib.parse.urlunsplit(urllib.parse.urlsplit(action)[:2] + ('', '', ''))}, follow=True)
+        finally:
+            fields.clear()
+            payload = None
+
+    def complete_totp(self, challenge, page_url, allow_totp):
+        form, field = challenge
+        # Validate the form destination before requesting a sensitive code.
+        login_action(page_url, form['action'])
+        automatic = bool(self.config.get('TotpSecret'))
+        if not automatic and not allow_totp:
+            self.log('TOTP_REQUIRED 登录还需要 TOTP；请在交互终端重新登录并输入动态码。')
+            raise SecondFactorRequired('账密步骤之后需要 TOTP；当前环境不能交互输入，请在 Python 菜单选择 1 或 6 登录。')
+        if automatic:
+            self.log('TOTP_AUTO 检测到 CAS 二次认证，使用本地密钥生成动态码。')
+            try:
+                code = self.automatic_totp()
+            except MemoryPressureError:
+                raise
+            except (SyncError, ValueError, KeyError, OverflowError):
+                self.log('TOTP_SETTINGS_ERROR 本地 TOTP 设置或系统时间无效，未提交动态码。')
+                raise SecondFactorRequired('TOTP 设置或系统时间无效，请在菜单 8 检查密钥和参数，并确认电脑时间准确。') from None
+        else:
+            print('CAS 需要 TOTP 二次认证，请输入认证器当前的动态码。')
+            try:
+                code = getpass.getpass('TOTP 动态码（输入不显示；回车取消）：').strip().replace(' ', '')
+            except EOFError:
+                raise SecondFactorRequired('无法读取 TOTP 动态码，请在交互终端重新登录。') from None
+        if not code:
+            raise SecondFactorRequired('已取消 TOTP 验证，尚未取得网盘登录会话。')
+        if len(code) not in (6, 8) or not all('0' <= char <= '9' for char in code):
+            raise TotpRejected('TOTP 动态码应为 6 或 8 位数字，未提交验证码。')
+        try:
+            result = self.submit_auth_form(form, page_url, {field: code})
+        finally:
+            code = None
+        status, _, body, final = result
+        returned = PageParser()
+        returned.feed(body.decode('utf-8', 'replace'))
+        if status != 200 or totp_challenge(returned, final):
+            self.log('TOTP_REJECTED 动态码未通过或已过期；未自动重复提交。')
+            raise TotpRejected('TOTP 动态码未通过或已过期，请检查电脑时间、密钥及参数后重新登录。')
+        if urllib.parse.urlsplit(final).hostname != 'fileshare-sz.tp-link.com':
+            raise SecondFactorRequired('TOTP 提交后仍停留在认证服务器，可能还有其他认证步骤。')
+        return result
+
+    def login(self, username=None, password=None, allow_totp=True, check_folders=True):
         page, page_url = self.page(SERVER + '/index.php/login')
         if urllib.parse.urlsplit(page_url).hostname == 'fileshare-sz.tp-link.com' and page.request_token:
             self.discard_auth_cookies()
-            self.verify()
+            self.verify(check_folders=check_folders)
             self.save_session()
             print('当前网页会话有效，已刷新保存；未上传文件。')
+            return
+        challenge = totp_challenge(page, page_url)
+        if challenge:
+            self.complete_totp(challenge, page_url, allow_totp)
+            self.discard_auth_cookies()
+            self.verify(check_folders=check_folders)
+            self.save_session()
+            print('TOTP 验证成功，会话已加密保存；未上传文件。')
             return
         forms = [form for form in page.forms if form['method'] == 'post' and
                  'password' in form['inputs'] and any(key in form['inputs'] for key in ('username', 'user'))]
         if len(forms) != 1:
-            raise SyncError('未找到唯一的普通登录表单；此版本不支持验证码、二次验证或需要 JavaScript 的登录。')
+            raise SyncError('未找到唯一的普通登录表单；当前页面结构或认证方式不受支持。')
         form = forms[0]
         if any(kind not in ('hidden', 'submit') and any(word in key.lower() for word in ('captcha', 'otp', 'token'))
                for key, kind in form['inputs'].items()):
-            raise SyncError('登录需要验证码或二次验证；此版本不能自动完成。')
+            raise SyncError('账密页包含其他验证码或混合认证字段，当前无法处理该表单。')
         action = login_action(page_url, form['action'])
-        fields = dict(form['fields'])
-        if page.request_token and 'requesttoken' not in fields and urllib.parse.urlsplit(action).hostname != 'logincas.tp-link.com':
-            fields['requesttoken'] = page.request_token
         print('认证服务器：' + urllib.parse.urlsplit(action).hostname)
         if username is None and password is None:
             username = input('统一认证用户名：').strip()
             password = getpass.getpass('统一认证密码：')
         if not username or not password:
             raise SyncError('账号或密码为空，已取消。')
-        fields['username' if 'username' in form['inputs'] else 'user'] = username
-        fields['password'] = password
-        payload = urllib.parse.urlencode(fields).encode('utf-8')
+        values = {'username' if 'username' in form['inputs'] else 'user': username, 'password': password}
+        if page.request_token and 'requesttoken' not in form['fields'] and urllib.parse.urlsplit(action).hostname != 'logincas.tp-link.com':
+            values['requesttoken'] = page.request_token
         try:
-            status, _, _, final = self.request('POST', action, payload,
-                {'Content-Type': 'application/x-www-form-urlencoded',
-                 'Referer': page_url, 'Origin': urllib.parse.urlunsplit(urllib.parse.urlsplit(action)[:2] + ('', '', ''))}, follow=True)
+            status, _, body, final = self.submit_auth_form(form, page_url, values)
         finally:
             # Clear transient form values. Persistent credentials are handled only by configure_login.
-            fields.clear()
-            password = payload = None
+            values.clear()
+            password = None
+        returned = PageParser()
+        returned.feed(body.decode('utf-8', 'replace'))
+        challenge = totp_challenge(returned, final)
+        if status == 200 and challenge:
+            status, _, _, final = self.complete_totp(challenge, final, allow_totp)
         if status != 200 or urllib.parse.urlsplit(final).hostname != 'fileshare-sz.tp-link.com':
-            raise LoginRequired('网页登录未完成，请核对账号密码；如出现验证码、二次验证或认证异常，此 HTTP 版本无法处理。')
+            raise LoginRequired('网页登录未完成，请核对账号密码及 CAS 返回的认证步骤。')
         # CAS's SSO cookie grants broader access: discard it and persist only this file server's cookies.
         self.discard_auth_cookies()
-        self.verify()
+        self.verify(check_folders=check_folders)
         self.save_session()
         print('网页登录验证成功，会话已加密保存；未上传文件。')
 
@@ -434,7 +795,7 @@ class WebSync:
         document = {'server': SERVER, 'cookies': cookies}
         atomic_write(self.runtime / 'web-session.bin', protect(json.dumps(document).encode('utf-8')))
 
-    def load_session(self):
+    def load_session(self, check_folders=True):
         path = self.runtime / 'web-session.bin'
         if not path.exists():
             raise LoginRequired('尚未保存网页会话，请先选择“网页登录并验证”。')
@@ -452,9 +813,9 @@ class WebSync:
                 self.cookies.set_cookie(http.cookiejar.Cookie(rest={}, **values))
         except (KeyError, ValueError, TypeError):
             raise LoginRequired('会话文件格式无效，请重新登录。') from None
-        self.verify()
+        self.verify(check_folders=check_folders)
 
-    def verify(self):
+    def verify(self, check_folders=True):
         page, final_url = self.page(SERVER + '/index.php/apps/files/', require_session=True)
         if (urllib.parse.urlsplit(final_url).hostname != 'fileshare-sz.tp-link.com' or
                 not page.request_token):
@@ -472,9 +833,16 @@ class WebSync:
             except (ValueError, KeyError, TypeError):
                 raise LoginRequired('网页登录后未能取得实际用户 ID，请检查网盘认证配置。') from None
         self.dav_base = SERVER + '/remote.php/dav/files/' + urllib.parse.quote(self.user_id, safe='')
-        parent = self.stat(self.config['RemoteParent'])
+        if check_folders:
+            for job in sync_jobs(self.config):
+                if job['Enabled']:
+                    self.assert_job_parent(job)
+
+    def assert_job_parent(self, job):
+        parent_path = job['RemotePath'].rsplit('/', 1)[0] or '/'
+        parent = self.stat(parent_path)
         if not parent or not parent['directory']:
-            raise SyncError('云盘目标的父目录不存在或不可读：' + self.config['RemoteParent'])
+            raise SyncError('云盘目标的父目录不存在或不可读：' + parent_path)
 
     def dav_url(self, path):
         parts = [part for part in path.strip('/').split('/') if part]
@@ -529,6 +897,13 @@ class WebSync:
 
     def once(self):
         try:
+            return self._once_with_relogin()
+        except MemoryError:
+            gc.collect()
+            raise MemoryPressureError('本轮同步内存不足，已中止本轮；下次同步将重试。') from None
+
+    def _once_with_relogin(self):
+        try:
             return self._once()
         except LoginRequired as reason:
             with sync_lock(self.runtime):
@@ -539,68 +914,174 @@ class WebSync:
     def _once(self):
         with sync_lock(self.runtime):
             self.config = read_config(self.root)
-            source = Path(os.path.abspath(self.config['SourcePath']))
-            entries = source_entries(source)  # Fully enumerate before remote writes.
-            self.load_session()
-            target = target_folder(self.config)
-            scope = str(source) + '|' + self.dav_base + '|' + target
+            jobs = [job for job in sync_jobs(self.config) if job['Enabled']]
+            if not jobs:
+                self.log('DONE 没有启用的同步任务。')
+                return 0, 0
+            ready, failures, errors = [], 0, []
+            for job in jobs:
+                if Path(job['SourcePath']).is_dir():
+                    ready.append(job)
+                else:
+                    failures += 1
+                    errors.append(job['Name'] + ' 来源目录不可访问')
+                    self.log('ERROR {} 来源目录不可访问：{}'.format(job['Name'], job['SourcePath']))
+            if not ready:
+                raise SyncError('来源目录不可访问，本轮没有可执行的任务。')
+            self.load_session(check_folders=False)
             state_path = self.runtime / 'web-state.json'
-            state = json.loads(state_path.read_text(encoding='utf-8')) if state_path.exists() else {}
-            if state.get('scope') != scope:
-                state = {'scope': scope, 'files': {}}
-            self.ensure_directory(target)
-            uploaded = unchanged = failed = 0
-            for path, directory in entries:
-                relative = path.relative_to(source).as_posix()
-                remote_path = target + '/' + relative
+            state = load_sync_state(state_path)
+            uploaded = unchanged = baselined = 0
+            for job in ready:
                 try:
-                    if directory:
-                        self.ensure_directory(remote_path)
-                        continue
-                    with path.open('rb') as stream:
-                        before = os.fstat(stream.fileno())
-                        checksum = digest(stream)
-                        stream.seek(0)
-                        remote = self.stat(remote_path)
-                        if remote and remote['directory']:
-                            raise SyncError('远端存在同名目录。')
-                        old = state['files'].get(relative, {})
-                        if (remote and old.get('hash') == checksum and remote['size'] == before.st_size
-                                and old.get('etag') and old['etag'] == remote['etag']):
-                            unchanged += 1
-                            continue
-                        headers = {'Content-Type': 'application/octet-stream',
-                                   'Content-Length': str(before.st_size), 'X-OC-Mtime': str(int(before.st_mtime))}
-                        if remote and remote['etag']:
-                            headers['If-Match'] = remote['etag']
-                        elif not remote:
-                            headers['If-None-Match'] = '*'
-                        _, response_headers, _, _ = self.dav('PUT', remote_path, stream, headers)
-                        after = os.fstat(stream.fileno())
-                        stream.seek(0)
-                        if (before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns
-                                or digest(stream) != checksum):
-                            raise SyncError('上传期间源文件变化，下次运行将重试。')
-                    verified = self.stat(remote_path)
-                    put_etag = next((value for key, value in response_headers.items() if key.lower() == 'etag'), '')
-                    if (not verified or verified['directory'] or verified['size'] != before.st_size
-                            or (put_etag and put_etag != verified['etag'])):
-                        raise SyncError('上传结果未通过大小/ETag 验证，下次运行将重试。')
-                    state['files'][relative] = {'hash': checksum, 'etag': verified['etag']}
-                    atomic_write(state_path, json.dumps(state, ensure_ascii=False).encode('utf-8'))
-                    uploaded += 1
-                    self.log('UPLOADED ' + relative)
+                    counts = self.sync_job(job, state, state_path)
+                    uploaded += counts[0]
+                    unchanged += counts[1]
+                    baselined += counts[2]
+                    failures += counts[3]
+                    if counts[3]:
+                        errors.append('{} 有 {} 个文件失败'.format(job['Name'], counts[3]))
                 except LoginRequired:
                     raise
                 except (SyncError, OSError) as error:
-                    failed += 1
-                    self.log('ERROR {}: {}'.format(relative, error))
-            atomic_write(state_path, json.dumps(state, ensure_ascii=False).encode('utf-8'))
+                    failures += 1
+                    errors.append(job['Name'] + ': ' + str(error))
+                    self.log('ERROR {}: {}'.format(job['Name'], error))
+            self.save_sync_state(state_path, state)
             self.save_session()
-            self.log('DONE uploaded={} unchanged={} failed={}'.format(uploaded, unchanged, failed))
-            if failed:
-                raise SyncError('有文件上传失败，下一轮会重新检查。')
+            self.log('DONE uploaded={} unchanged={} failed={} baseline={}'.format(uploaded, unchanged, failures, baselined))
+            if failures:
+                raise SyncError('有任务或文件失败，下次同步会重新检查；其他任务已继续处理。' + '；'.join(errors[:3]))
             return uploaded, unchanged
+
+    def save_sync_state(self, path, state):
+        atomic_write(path, json.dumps(state, ensure_ascii=False).encode('utf-8'))
+
+    def record_baseline(self, job, entries):
+        source = Path(job['SourcePath'])
+        files = {}
+        self.log('BASELINE_START {} 正在记录现有文件，不上传。'.format(job['Name']))
+        for path, directory in entries:
+            if directory:
+                continue
+            with path.open('rb') as stream:
+                before = os.fstat(stream.fileno())
+                checksum = digest(stream)
+                after = os.fstat(stream.fileno())
+            if before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns:
+                raise SyncError('建立基线时文件发生变化，请下一轮重试：' + str(path))
+            files[path.relative_to(source).as_posix()] = {'hash': checksum, 'etag': '', 'baseline': True}
+            if len(files) % 1000 == 0:
+                self.log('BASELINE_PROGRESS {} recorded={}'.format(job['Name'], len(files)))
+        return {'scope': job_scope(job, self.dav_base), 'initialized': True, 'files': files}
+
+    def baseline_job(self, index):
+        with sync_lock(self.runtime):
+            self.config = read_config(self.root)
+            jobs = sync_jobs(self.config)
+            if not 0 <= index < len(jobs):
+                raise SyncError('任务编号无效。')
+            job = jobs[index]
+            entries = source_entries(Path(job['SourcePath']))
+            try:
+                self.load_session(check_folders=False)
+            except LoginRequired as reason:
+                self.auto_login(reason)
+            self.assert_job_parent(job)
+            path = self.runtime / 'web-state.json'
+            state = load_sync_state(path)
+            snapshot = self.record_baseline(job, entries)
+            state['jobs'][scope_key(snapshot['scope'])] = snapshot
+            self.save_sync_state(path, state)
+            self.save_session()
+            self.log('BASELINE_DONE {} recorded={} uploaded=0'.format(job['Name'], len(snapshot['files'])))
+
+    def sync_job(self, job, state, state_path):
+        source = Path(job['SourcePath'])
+        entries = source_entries(source)  # Complete this job's enumeration before remote writes.
+        self.assert_job_parent(job)
+        scope = job_scope(job, self.dav_base)
+        key = scope_key(scope)
+        previous = state['jobs'].get(key)
+        if (not previous or not previous.get('initialized')) and job['InitialSync'] == 'skip_existing':
+            snapshot = self.record_baseline(job, entries)
+            state['jobs'][key] = snapshot
+            self.save_sync_state(state_path, state)
+            self.log('BASELINE_DONE {} recorded={} uploaded=0'.format(job['Name'], len(snapshot['files'])))
+            return 0, len(snapshot['files']), len(snapshot['files']), 0
+        snapshot = previous or {'scope': scope, 'initialized': True, 'files': {}}
+        state['jobs'][key] = snapshot
+        present = {path.relative_to(source).as_posix() for path, directory in entries if not directory}
+        for missing in set(snapshot['files']) - present:
+            del snapshot['files'][missing]  # Forget local deletions without deleting remote data.
+        target = job['RemotePath']
+        directories = set()
+
+        def ensure_path(relative=''):
+            current = target
+            for part in ([''] + relative.split('/') if relative else ['']):
+                if part:
+                    current += '/' + part
+                if current not in directories:
+                    self.ensure_directory(current)
+                    directories.add(current)
+
+        if job['InitialSync'] == 'upload_all':
+            ensure_path()
+        uploaded = unchanged = failed = 0
+        for path, directory in entries:
+            relative = path.relative_to(source).as_posix()
+            remote_path = target + '/' + relative
+            try:
+                if directory:
+                    if job['InitialSync'] == 'upload_all':
+                        ensure_path(relative)
+                    continue
+                with path.open('rb') as stream:
+                    before = os.fstat(stream.fileno())
+                    checksum = digest(stream)
+                    stream.seek(0)
+                    old = snapshot['files'].get(relative, {})
+                    if old.get('baseline') and old.get('hash') == checksum:
+                        unchanged += 1
+                        continue
+                    remote = self.stat(remote_path)
+                    if remote and remote['directory']:
+                        raise SyncError('远端存在同名目录。')
+                    if (remote and old.get('hash') == checksum and remote['size'] == before.st_size
+                            and old.get('etag') and old['etag'] == remote['etag']):
+                        unchanged += 1
+                        continue
+                    ensure_path(relative.rsplit('/', 1)[0] if '/' in relative else '')
+                    headers = {'Content-Type': 'application/octet-stream',
+                               'Content-Length': str(before.st_size), 'X-OC-Mtime': str(int(before.st_mtime))}
+                    if remote and remote['etag']:
+                        headers['If-Match'] = remote['etag']
+                    elif not remote:
+                        headers['If-None-Match'] = '*'
+                    _, response_headers, _, _ = self.dav('PUT', remote_path, stream, headers)
+                    after = os.fstat(stream.fileno())
+                    stream.seek(0)
+                    if (before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns
+                            or digest(stream) != checksum):
+                        raise SyncError('上传期间源文件变化，下次运行将重试。')
+                verified = self.stat(remote_path)
+                put_etag = next((value for key, value in response_headers.items() if key.lower() == 'etag'), '')
+                if (not verified or verified['directory'] or verified['size'] != before.st_size
+                        or (put_etag and put_etag != verified['etag'])):
+                    raise SyncError('上传结果未通过大小/ETag 验证，下次运行将重试。')
+                snapshot['files'][relative] = {'hash': checksum, 'etag': verified['etag'], 'baseline': False}
+                self.save_sync_state(state_path, state)
+                uploaded += 1
+                self.log('UPLOADED ' + relative)
+            except LoginRequired:
+                raise
+            except (SyncError, OSError) as error:
+                failed += 1
+                self.log('ERROR {}: {}'.format(relative, error))
+        self.save_sync_state(state_path, state)
+        self.log('JOB_DONE {} uploaded={} unchanged={} failed={}'.format(job['Name'], uploaded, unchanged, failed))
+        return uploaded, unchanged, 0, failed
 
     def watch(self):
         self.config = read_config(self.root)
@@ -624,7 +1105,19 @@ class WebSync:
             print('\n===== Python 网页会话上传 =====')
             self.show_folders()
             print('自动重新登录：' + ('已开启' if self.config.get('AutoLogin') is True else '未开启'))
-            print('1. 网页登录并验证（不上传）\n2. 验证已保存会话\n3. 手动更新一次\n4. 自动更新（保持窗口开启；Ctrl+C 停止）\n5. 设置本地监控文件夹和云盘目标文件夹\n6. 保存账号密码并开启自动重新登录\n7. 关闭自动重新登录并清除保存的账号密码\n0. 返回')
+            print('TOTP 动态码：' + ('本机自动生成' if self.config.get('TotpSecret') else '需要时手动输入'))
+            print(
+                '1. 网页登录并验证（不上传）\n'
+                '2. 验证已保存会话\n'
+                '3. 手动更新全部启用的任务\n'
+                '4. 自动更新（保持窗口开启；Ctrl+C 停止）\n'
+                '5. 设置第一组本地和云盘文件夹\n'
+                '6. 保存账号密码并开启自动重新登录\n'
+                '7. 关闭自动重新登录并清除保存的账号密码\n'
+                '8. 设置 TOTP 密钥（本机自动生成动态码）\n'
+                '9. 清除 TOTP 密钥（改为手动输入）\n'
+                '10. 管理多组任务 / 设置首次同步方式 / 重建基线\n'
+                '0. 返回')
             choice = input('请选择：').strip()
             if choice == '0':
                 return
@@ -645,8 +1138,14 @@ class WebSync:
                     self.configure_login()
                 elif choice == '7':
                     self.forget_login()
+                elif choice == '8':
+                    self.configure_totp()
+                elif choice == '9':
+                    self.forget_totp()
+                elif choice == '10':
+                    self.manage_jobs()
                 else:
-                    print('请输入 0 到 7。')
+                    print('请输入 0 到 10。')
             except KeyboardInterrupt:
                 print('\n操作已取消。')
             except (SyncError, OSError, ValueError) as error:
@@ -656,12 +1155,18 @@ class WebSync:
 def main():
     parser = argparse.ArgumentParser(description='CAS 网页会话登录和单向上传；支持保存账号密码并自动重新登录。')
     group = parser.add_mutually_exclusive_group()
-    for action in ('login', 'check', 'once', 'watch', 'menu', 'configure', 'save-login', 'forget-login'):
+    for action in ('login', 'check', 'once', 'watch', 'menu', 'configure', 'save-login', 'forget-login', 'configure-totp', 'forget-totp', 'manage-jobs'):
         group.add_argument('--' + action, action='store_true')
     args = parser.parse_args()
     try:
         client = WebSync()
-        if args.save_login:
+        if args.manage_jobs:
+            client.manage_jobs()
+        elif args.configure_totp:
+            client.configure_totp()
+        elif args.forget_totp:
+            client.forget_totp()
+        elif args.save_login:
             client.configure_login()
         elif args.forget_login:
             client.forget_login()
@@ -683,6 +1188,9 @@ def main():
     except KeyboardInterrupt:
         print('\n操作已取消。')
         return 130
+    except LoginRequired as error:
+        print('认证未完成：' + str(error))
+        return 2
     except (SyncError, OSError, ValueError) as error:
         print('操作失败：' + str(error))
         return 1

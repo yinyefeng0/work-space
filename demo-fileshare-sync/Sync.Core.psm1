@@ -9,13 +9,23 @@ function Read-SyncConfig {
         Copy-Item -LiteralPath (Join-Path $Root 'config.example.json') -Destination $configPath
     }
     $config = Get-Content -LiteralPath $configPath -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ([string]::IsNullOrWhiteSpace($config.SourcePath)) { throw 'SourcePath is required.' }
-    if ($config.RemoteFolderName -match '[\\/]' -or $config.RemoteFolderName -in @('', '.', '..')) {
-        throw 'RemoteFolderName must be a single folder name.'
+    $jobsProperty = $config.PSObject.Properties['SyncJobs']
+    if (-not $jobsProperty -or $null -eq $jobsProperty.Value) {
+        if ([string]::IsNullOrWhiteSpace($config.SourcePath)) { throw 'SourcePath is required.' }
+        if ($config.RemoteFolderName -match '[\\/]' -or $config.RemoteFolderName -in @('', '.', '..')) {
+            throw 'RemoteFolderName must be a single folder name.'
+        }
     }
     if ([int]$config.IntervalMinutes -lt 1) { throw 'IntervalMinutes must be at least 1.' }
     if ([int]$config.TimeoutSeconds -lt 1) { throw 'TimeoutSeconds must be positive.' }
     return $config
+}
+
+function Test-PythonSyncMode {
+    param($Config)
+    $jobs = $Config.PSObject.Properties['SyncJobs']
+    $mode = $Config.PSObject.Properties['InitialSync']
+    return (($jobs -and $null -ne $jobs.Value) -or ($mode -and $mode.Value -eq 'skip_existing'))
 }
 
 function Write-SyncLog {
@@ -248,4 +258,4 @@ function Invoke-SyncPass {
     return @{ Uploaded = $uploaded; Unchanged = $skipped; Failed = $failed }
 }
 
-Export-ModuleMember -Function Read-SyncConfig, Write-SyncLog, New-SyncContext, Get-DavUrl, Invoke-DavRequest, Get-DavItem, Assert-RemoteParent, Invoke-SyncPass
+Export-ModuleMember -Function Read-SyncConfig, Test-PythonSyncMode, Write-SyncLog, New-SyncContext, Get-DavUrl, Invoke-DavRequest, Get-DavItem, Assert-RemoteParent, Invoke-SyncPass

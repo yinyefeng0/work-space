@@ -40,6 +40,21 @@ class FakeSite:
         self.failure_name = None
         self.expire_on_put = False
         self.user_attribute = False
+        self.require_totp = False
+        self.reject_totp = False
+        self.totp_fields = None
+        self.expected_totp = None
+
+    def totp_response(self):
+        self.client.cookies.set_cookie(cookie('logincas.tp-link.com', 'CAS_FLOW', 'totp-stage'))
+        form = b'<form action="/login" method="post"><input type="submit" name="_eventId_submit" value="Login"><input type="text" name="token"><input type="hidden" name="execution" value="totp-execution"><input type="hidden" name="geolocation" value=""></form>'
+        return Response(form, url='https://logincas.tp-link.com:8443/login?service=fileshare-service')
+
+    def authenticated_response(self):
+        self.expired = False
+        self.client.cookies.set_cookie(cookie('logincas.tp-link.com', 'TGC', 'broad-sso-secret'))
+        self.client.cookies.set_cookie(cookie('fileshare-sz.tp-link.com', 'oc_test', 'session-secret'))
+        return Response(b'logged in', url=web.SERVER + '/index.php/apps/files/')
 
     def logged_in(self):
         return not self.expired and any(c.name == 'oc_test' and c.value == 'session-secret'
@@ -50,17 +65,28 @@ class FakeSite:
         method = request.get_method()
         self.calls.append((method, path))
         if path == '/index.php/login':
+            if self.require_totp and any(c.name == 'CAS_FLOW' for c in self.client.cookies):
+                return self.totp_response()
             form = b'<form action="login" method="post"><input name="username"><input type="password" name="password"><input type="hidden" name="execution" value="one-use-token"><input type="hidden" name="_eventId" value="submit"></form>'
             return Response(form, url='https://logincas.tp-link.com:8443/login?service=fileshare-service')
         if path == '/login' and method == 'POST':
-            self.post_fields = parse_qs(request.data.decode('utf-8'))
+            submitted = parse_qs(request.data.decode('utf-8'))
             assert parse_qs(urlsplit(request.full_url).query)['service'] == ['fileshare-service']
+            if 'token' in submitted:
+                assert any(c.name == 'CAS_FLOW' and c.value == 'totp-stage' for c in self.client.cookies)
+                assert submitted['execution'] == ['totp-execution']
+                assert '_eventId_submit' in submitted
+                assert 'password' not in submitted and 'username' not in submitted
+                self.totp_fields = submitted
+                if self.reject_totp or (self.expected_totp and submitted['token'] != [self.expected_totp]):
+                    return self.totp_response()
+                return self.authenticated_response()
+            self.post_fields = submitted
             assert self.post_fields['execution'] == ['one-use-token']
             if not self.bad_login:
-                self.expired = False
-                self.client.cookies.set_cookie(cookie('logincas.tp-link.com', 'TGC', 'broad-sso-secret'))
-                self.client.cookies.set_cookie(cookie('fileshare-sz.tp-link.com', 'oc_test', 'session-secret'))
-                return Response(b'logged in', url=web.SERVER + '/index.php/apps/files/')
+                if self.require_totp:
+                    return self.totp_response()
+                return self.authenticated_response()
             return Response(b'login rejected', url='https://logincas.tp-link.com:8443/login')
         if path == '/index.php/apps/files/':
             if not self.logged_in():
@@ -161,6 +187,347 @@ class WebLoginTests(unittest.TestCase):
         self.client.load_session()
         self.assertTrue(self.site.logged_in())
         self.assertEqual(self.client.token, 'csrf-token')
+
+    def set_jobs(self, jobs):
+        config = web.read_config(self.root)
+        config['SyncJobs'] = jobs
+        (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        self.client.config = config
+
+    def mapping(self, source=None, target='/目标/OGSM/demo', mode='upload_all', enabled=True):
+        return {'SourcePath': str(source or self.source), 'RemotePath': target,
+                'InitialSync': mode, 'Enabled': enabled}
+
+    def test_multiple_folders_have_independent_states_and_targets(self):
+        second = self.root / 'second'
+        second.mkdir()
+        (self.source / 'same.txt').write_bytes(b'first')
+        (second / 'same.txt').write_bytes(b'second')
+        jobs = [self.mapping(target='/目标/OGSM/A'), self.mapping(second, '/目标/OGSM/B')]
+        self.set_jobs(jobs)
+        self.login()
+        self.assertEqual(self.client.once(), (2, 0))
+        self.assertEqual(self.site.files['/目标/OGSM/A/same.txt'], b'first')
+        self.assertEqual(self.site.files['/目标/OGSM/B/same.txt'], b'second')
+        self.set_jobs(list(reversed(jobs)))
+        self.assertEqual(self.client.once(), (0, 2))
+        state = web.load_sync_state(self.client.runtime / 'web-state.json')
+        self.assertEqual(len(state['jobs']), 2)
+
+    def test_skip_initial_records_all_files_without_remote_writes(self):
+        self.set_jobs([self.mapping(mode='skip_existing')])
+        self.login()
+        for index in range(200):
+            (self.source / ('old%d.txt' % index)).write_bytes(b'old')
+        self.assertEqual(self.client.once(), (0, 200))
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls))
+        self.assertEqual(self.site.files, {})
+        self.assertEqual(self.client.once(), (0, 200))
+        (self.source / 'new.txt').write_bytes(b'new')
+        self.assertEqual(self.client.once(), (1, 200))
+        self.assertEqual(set(self.site.files), {'/目标/OGSM/demo/new.txt'})
+
+    def test_empty_folder_baseline_does_not_skip_later_new_files(self):
+        self.set_jobs([self.mapping(mode='skip_existing')])
+        self.login()
+        self.assertEqual(self.client.once(), (0, 0))
+        (self.source / 'new.txt').write_bytes(b'new')
+        self.assertEqual(self.client.once(), (1, 0))
+
+    def test_manager_rebaseline_requires_confirmation(self):
+        self.login()
+        (self.source / 'old.txt').write_bytes(b'old')
+        with patch('builtins.input', side_effect=['6', '1', 'no', '0']):
+            self.client.manage_jobs()
+        self.assertFalse((self.client.runtime / 'web-state.json').exists())
+        with patch('builtins.input', side_effect=['6', '1', 'YES', '0']):
+            self.client.manage_jobs()
+        self.assertEqual(self.client.once(), (0, 1))
+        self.assertEqual(self.site.files, {})
+
+    def test_baseline_survives_restart_and_skips_remote_queries_for_old_files(self):
+        self.set_jobs([self.mapping(mode='skip_existing')])
+        self.login()
+        (self.source / 'old.txt').write_bytes(b'unchanged')
+        self.client.once()
+        fresh = web.WebSync(self.root)
+        self.site.client = fresh
+        fresh.opener = fresh.direct = self.site
+        count = len(self.site.calls)
+        self.assertEqual(fresh.once(), (0, 1))
+        self.assertFalse(any(method == 'PROPFIND' and path.endswith('/old.txt') for method, path in self.site.calls[count:]))
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls[count:]))
+
+    def test_changes_after_baseline_upload_and_new_nested_paths_are_created(self):
+        self.set_jobs([self.mapping(mode='skip_existing')])
+        self.login()
+        old = self.source / 'old.txt'
+        old.write_bytes(b'AAAA')
+        self.client.once()
+        before = old.stat()
+        old.write_bytes(b'BBBB')
+        os.utime(str(old), ns=(before.st_atime_ns, before.st_mtime_ns))
+        nested = self.source / 'new' / 'nested'
+        nested.mkdir(parents=True)
+        (nested / 'new.txt').write_bytes(b'new')
+        self.assertEqual(self.client.once(), (2, 0))
+        self.assertEqual(self.site.files['/目标/OGSM/demo/old.txt'], b'BBBB')
+        self.assertEqual(self.site.files['/目标/OGSM/demo/new/nested/new.txt'], b'new')
+        self.assertEqual(self.client.once(), (0, 2))
+
+    def test_deleted_then_recreated_baseline_file_is_new(self):
+        self.set_jobs([self.mapping(mode='skip_existing')])
+        self.login()
+        path = self.source / 'file.txt'
+        path.write_bytes(b'old')
+        self.client.once()
+        path.unlink()
+        self.assertEqual(self.client.once(), (0, 0))
+        path.write_bytes(b'old')
+        self.assertEqual(self.client.once(), (1, 0))
+        self.assertIn('/目标/OGSM/demo/file.txt', self.site.files)
+
+    def test_each_mapping_has_its_own_initial_policy(self):
+        second = self.root / 'second'
+        second.mkdir()
+        (self.source / 'file.txt').write_bytes(b'first')
+        (second / 'file.txt').write_bytes(b'second')
+        self.set_jobs([self.mapping(target='/目标/OGSM/full'), self.mapping(second, '/目标/OGSM/later', 'skip_existing')])
+        self.login()
+        self.assertEqual(self.client.once(), (1, 1))
+        self.assertEqual(set(self.site.files), {'/目标/OGSM/full/file.txt'})
+        (second / 'new.txt').write_bytes(b'new')
+        self.assertEqual(self.client.once(), (1, 2))
+        self.assertIn('/目标/OGSM/later/new.txt', self.site.files)
+
+    def test_one_unavailable_mapping_does_not_block_others(self):
+        self.set_jobs([self.mapping(self.root / 'missing', '/目标/OGSM/missing'), self.mapping(target='/目标/OGSM/healthy')])
+        self.login()
+        (self.source / 'file.txt').write_bytes(b'contents')
+        with self.assertRaises(web.SyncError):
+            self.client.once()
+        self.assertIn('/目标/OGSM/healthy/file.txt', self.site.files)
+
+    def test_one_invalid_cloud_parent_does_not_block_others(self):
+        self.login()
+        self.set_jobs([self.mapping(target='/missing/backup'), self.mapping(target='/目标/OGSM/healthy')])
+        (self.source / 'file.txt').write_bytes(b'contents')
+        with self.assertRaises(web.SyncError):
+            self.client.once()
+        self.assertIn('/目标/OGSM/healthy/file.txt', self.site.files)
+
+    def test_disabled_or_empty_jobs_do_not_contact_server(self):
+        for jobs in ([], [self.mapping(enabled=False)]):
+            self.set_jobs(jobs)
+            self.assertEqual(self.client.once(), (0, 0))
+        self.assertEqual(self.site.calls, [])
+
+    def test_legacy_state_migrates_without_reupload(self):
+        self.login()
+        (self.source / 'file.txt').write_bytes(b'contents')
+        self.client.once()
+        path = self.client.runtime / 'web-state.json'
+        current = json.loads(path.read_text(encoding='utf-8'))
+        first = next(iter(current['jobs'].values()))
+        path.write_text(json.dumps({'scope': first['scope'], 'files': first['files']}), encoding='utf-8')
+        self.assertEqual(self.client.once(), (0, 1))
+        self.assertEqual(web.load_sync_state(path)['version'], 2)
+
+    def test_failed_baseline_is_not_committed(self):
+        self.set_jobs([self.mapping(mode='skip_existing')])
+        self.login()
+        (self.source / 'file.txt').write_bytes(b'contents')
+        with patch.object(web, 'digest', side_effect=OSError('file busy')):
+            with self.assertRaises(web.SyncError):
+                self.client.once()
+        self.assertEqual(web.load_sync_state(self.client.runtime / 'web-state.json')['jobs'], {})
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls))
+        self.assertEqual(self.client.once(), (0, 1))
+
+    def test_explicit_rebaseline_skips_pending_changes(self):
+        self.login()
+        path = self.source / 'file.txt'
+        path.write_bytes(b'initial')
+        self.client.once()
+        path.write_bytes(b'pending')
+        count = len(self.site.calls)
+        self.client.baseline_job(0)
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls[count:]))
+        self.assertEqual(self.client.once(), (0, 1))
+        self.assertEqual(self.site.files['/目标/OGSM/demo/file.txt'], b'initial')
+        path.write_bytes(b'later change')
+        self.assertEqual(self.client.once(), (1, 0))
+
+    def test_job_manager_preserves_original_mapping_and_can_add_skip_job(self):
+        second = self.root / 'second'
+        second.mkdir()
+        with patch('builtins.input', side_effect=['1', str(second), '/目标/OGSM/second', '2', '0']):
+            self.client.manage_jobs()
+        jobs = web.sync_jobs(web.read_config(self.root))
+        self.assertEqual(len(jobs), 2)
+        self.assertEqual(jobs[0]['SourcePath'], str(self.source))
+        self.assertEqual(jobs[1]['InitialSync'], 'skip_existing')
+        self.assertEqual(self.site.calls, [])
+
+    def test_manager_sets_initial_policy_and_cli_entry(self):
+        with patch('builtins.input', side_effect=['5', '1', '2', '0']):
+            self.client.manage_jobs()
+        self.assertEqual(web.sync_jobs(web.read_config(self.root))[0]['InitialSync'], 'skip_existing')
+        with patch.object(web, 'WebSync', return_value=self.client), patch('sys.argv', ['web_login_upload.py', '--manage-jobs']), patch('builtins.input', return_value='0'):
+            self.assertEqual(web.main(), 0)
+
+    def test_auth_failure_has_distinct_cli_exit_status(self):
+        with patch.object(web, 'WebSync', return_value=self.client), patch('sys.argv', ['web_login_upload.py', '--once']), patch.object(self.client, 'once', side_effect=web.LoginRequired('login needed')):
+            self.assertEqual(web.main(), 2)
+
+    def test_duplicate_mapping_is_rejected_and_same_source_to_other_target_allowed(self):
+        config = web.read_config(self.root)
+        config['SyncJobs'] = [self.mapping(), self.mapping()]
+        with self.assertRaises(web.SyncError):
+            web.sync_jobs(config)
+        config['SyncJobs'][1]['RemotePath'] = '/目标/OGSM/another'
+        self.assertEqual(len(web.sync_jobs(config)), 2)
+
+    def test_single_folder_editor_keeps_other_jobs(self):
+        self.set_jobs([self.mapping(target='/目标/OGSM/first'), self.mapping(target='/目标/OGSM/second', mode='skip_existing')])
+        with patch('builtins.input', side_effect=['', '/目标/OGSM/edited']):
+            self.client.configure_folders()
+        jobs = web.sync_jobs(web.read_config(self.root))
+        self.assertEqual([job['RemotePath'] for job in jobs], ['/目标/OGSM/edited', '/目标/OGSM/second'])
+
+    def enable_totp(self):
+        config = web.read_config(self.root)
+        config.update(web.totp_settings('JBSWY3DPEHPK3PXP'))
+        (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        self.client.config = config
+
+    def test_manual_totp_preserves_flow_and_does_not_save_code(self):
+        self.site.require_totp = True
+        self.site.expected_totp = '123456'
+        with patch('builtins.input', return_value='test@example.com'), patch('getpass.getpass', side_effect=['dummy-password', '123456']):
+            self.client.login()
+        self.assertEqual(self.site.totp_fields['token'], ['123456'])
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 2)
+        self.assertTrue(self.site.logged_in())
+        self.assertEqual([c.name for c in self.client.cookies], ['oc_test'])
+        self.assertNotIn(b'123456', web.protect((self.client.runtime / 'web-session.bin').read_bytes(), decrypt=True))
+        self.assertNotIn('123456', (self.root / 'config.json').read_text(encoding='utf-8'))
+
+    def test_saved_secret_completes_both_login_steps_without_prompt(self):
+        self.enable_auto_login()
+        self.enable_totp()
+        self.site.require_totp = True
+        settings = web.totp_settings('JBSWY3DPEHPK3PXP')
+        self.site.expected_totp = web.generate_totp(settings, 1234567890)
+        (self.source / 'file.txt').write_bytes(b'contents')
+        with patch('time.time', return_value=1234567890), patch('builtins.input', side_effect=AssertionError('No prompt')), patch('getpass.getpass', side_effect=AssertionError('No prompt')), patch('sys.stdin.isatty', return_value=False):
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 2)
+        self.assertEqual(self.site.totp_fields['token'], [self.site.expected_totp])
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('AUTO_LOGIN_OK', log)
+        self.assertNotIn('JBSWY3DPEHPK3PXP', log)
+        self.assertNotIn(self.site.expected_totp, log)
+
+    def test_unattended_totp_without_secret_is_reported_distinctly(self):
+        self.enable_auto_login()
+        self.site.require_totp = True
+        with patch('sys.stdin.isatty', return_value=False), patch('getpass.getpass', side_effect=AssertionError('No prompt')):
+            with self.assertRaises(web.SecondFactorRequired):
+                self.client.once()
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 1)
+        self.assertIsNone(self.site.totp_fields)
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('TOTP_REQUIRED', log)
+        self.assertNotIn('AUTO_LOGIN_FAILED', log)
+
+    def test_interactive_auto_login_can_ask_for_totp(self):
+        self.enable_auto_login()
+        self.site.require_totp = True
+        with patch('sys.stdin.isatty', return_value=True), patch('getpass.getpass', return_value='123456') as prompt:
+            self.client.once()
+        prompt.assert_called_once()
+        self.assertTrue(self.site.logged_in())
+
+    def test_rejected_totp_stops_without_repeating_password_or_code(self):
+        self.enable_auto_login()
+        self.enable_totp()
+        self.site.require_totp = self.site.reject_totp = True
+        with patch('time.time', return_value=1234567890), patch('time.sleep') as sleep:
+            with self.assertRaises(web.TotpRejected):
+                self.client.watch()
+            sleep.assert_not_called()
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 2)
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('TOTP_REJECTED', log)
+        self.assertNotIn('AUTO_LOGIN_FAILED', log)
+
+    def test_invalid_saved_totp_settings_are_not_reported_as_bad_password(self):
+        self.enable_auto_login()
+        config = web.read_config(self.root)
+        config['TotpSecret'] = 'not-a-valid-base32-key!'
+        (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
+        self.site.require_totp = True
+        with self.assertRaises(web.SecondFactorRequired):
+            self.client.once()
+        self.assertIsNone(self.site.totp_fields)
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('TOTP_SETTINGS_ERROR', log)
+        self.assertNotIn('AUTO_LOGIN_FAILED', log)
+
+    def test_empty_or_malformed_manual_code_is_not_submitted(self):
+        for code in ('', 'abc', '12345'):
+            self.client.reset_session()
+            self.site.require_totp = True
+            count = len(self.site.calls)
+            with self.subTest(code=code), patch('getpass.getpass', return_value=code):
+                with self.assertRaises((web.SecondFactorRequired, web.TotpRejected)):
+                    self.client.login('test', 'dummy-password')
+            self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls[count:]), 1)
+
+    def test_existing_totp_challenge_can_be_resumed(self):
+        self.site.require_totp = True
+        self.site.totp_response()
+        with patch('getpass.getpass', return_value='123456'):
+            self.client.login()
+        self.assertTrue(self.site.logged_in())
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls), 1)
+        self.assertIsNone(self.site.post_fields)
+
+    def test_totp_settings_can_be_saved_and_cleared_without_network(self):
+        with patch('getpass.getpass', return_value='jbsw y3dp ehpk 3pxp'):
+            self.client.configure_totp()
+        config = web.read_config(self.root)
+        self.assertEqual(config['TotpSecret'], 'JBSWY3DPEHPK3PXP')
+        self.assertEqual((config['TotpDigits'], config['TotpPeriod'], config['TotpAlgorithm']), (6, 30, 'SHA1'))
+        self.client.forget_totp()
+        self.assertEqual(web.read_config(self.root)['TotpSecret'], '')
+        self.assertEqual(self.site.calls, [])
+
+    def test_totp_menu_and_cli(self):
+        with patch('builtins.input', side_effect=['8', '0']), patch('getpass.getpass', return_value='JBSWY3DPEHPK3PXP'):
+            self.client.menu()
+        self.assertTrue(web.read_config(self.root)['TotpSecret'])
+        with patch.object(web, 'WebSync', return_value=self.client), patch('sys.argv', ['web_login_upload.py', '--forget-totp']):
+            self.assertEqual(web.main(), 0)
+        self.assertEqual(web.read_config(self.root)['TotpSecret'], '')
+
+    def test_totp_waits_for_fresh_window_near_expiry(self):
+        self.enable_totp()
+        with patch('time.time', side_effect=[59.2, 60.3]), patch('time.sleep') as sleep:
+            code = self.client.automatic_totp()
+        self.assertAlmostEqual(sleep.call_args[0][0], 1.0)
+        self.assertEqual(code, web.generate_totp(web.totp_settings('JBSWY3DPEHPK3PXP'), 60.3))
+
+    def test_totp_does_not_reuse_same_window(self):
+        self.enable_totp()
+        with patch('time.time', side_effect=[120.0, 121.0, 150.1]), patch('time.sleep') as sleep:
+            first = self.client.automatic_totp()
+            second = self.client.automatic_totp()
+        sleep.assert_called_once()
+        settings = web.totp_settings('JBSWY3DPEHPK3PXP')
+        self.assertEqual(first, web.generate_totp(settings, 120.0))
+        self.assertEqual(second, web.generate_totp(settings, 150.1))
 
     def enable_auto_login(self):
         config = web.read_config(self.root)
@@ -368,7 +735,7 @@ class WebLoginTests(unittest.TestCase):
             self.client.once()
         self.assertIn('/目标/OGSM/demo/good.txt', self.site.files)
         state = json.loads((self.client.runtime / 'web-state.json').read_text(encoding='utf-8'))
-        self.assertNotIn('bad.txt', state['files'])
+        self.assertNotIn('bad.txt', next(iter(state['jobs'].values()))['files'])
         self.site.failure_name = None
         self.assertEqual(self.client.once(), (1, 1))
 
@@ -463,8 +830,148 @@ class WebLoginTests(unittest.TestCase):
                 with web.sync_lock(self.client.runtime):
                     self.fail('Second lock must not be acquired')
 
+    def test_response_memory_error_closes_connection_and_becomes_sync_error(self):
+        response = Response(b'properties')
+        with patch.object(self.site, 'open', return_value=response), patch.object(response, 'read', side_effect=MemoryError):
+            with self.assertRaisesRegex(web.SyncError, '内存不足'):
+                self.client.request('PROPFIND', web.SERVER + '/remote.php/dav/files/actual-uid/')
+        self.assertTrue(response.closed)
+
+    def test_interrupted_response_closes_connection_and_reports_retry(self):
+        import http.client
+        for error in (TimeoutError(), http.client.IncompleteRead(b'partial')):
+            response = Response()
+            with self.subTest(error=type(error).__name__), patch.object(self.site, 'open', return_value=response), patch.object(response, 'read', side_effect=error):
+                with self.assertRaisesRegex(web.SyncError, '响应读取失败'):
+                    self.client.request('PROPFIND', web.SERVER + '/remote.php/dav/files/actual-uid/')
+            self.assertTrue(response.closed)
+
+    def test_watch_retries_next_cycle_after_memory_error(self):
+        with patch.object(self.client, '_once', side_effect=[MemoryError(), (0, 0)]) as attempt, patch('time.sleep', side_effect=[None, KeyboardInterrupt]) as sleep:
+            self.client.watch()
+        self.assertEqual(attempt.call_count, 2)
+        self.assertEqual(sleep.call_count, 2)
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertIn('FAILED', log)
+        self.assertIn('内存不足', log)
+
+    def test_memory_pressure_during_login_is_not_reported_as_bad_credentials(self):
+        self.enable_auto_login()
+        with patch.object(self.client, 'login', side_effect=web.MemoryPressureError('temporary memory pressure')):
+            with self.assertRaises(web.MemoryPressureError):
+                self.client.auto_login(web.LoginRequired('expired'))
+        log = (self.client.runtime / 'web-sync.log').read_text(encoding='utf-8')
+        self.assertNotIn('AUTO_LOGIN_FAILED', log)
+
+
+class ResponseReadTests(unittest.TestCase):
+    class SmallReadResponse(Response):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            self.read_sizes = []
+
+        def read(self, size=-1):
+            self.read_sizes.append(size)
+            if size < 0 or size > web.RESPONSE_CHUNK_BYTES:
+                raise MemoryError('Large read would reproduce the reported allocation failure')
+            return super().read(size)
+
+    def test_small_xml_never_requests_a_large_buffer(self):
+        body = b'<d:multistatus xmlns:d="DAV:"/>'
+        with self.SmallReadResponse(body) as response:
+            self.assertEqual(web.read_response_body(response), body)
+            self.assertLessEqual(max(response.read_sizes), 16 * 1024)
+
+    def test_multichunk_body_is_complete(self):
+        body = bytes(range(256)) * 200
+        with self.SmallReadResponse(body, headers={'Content-Length': str(len(body))}) as response:
+            self.assertEqual(web.read_response_body(response), body)
+            self.assertGreater(len(response.read_sizes), 2)
+
+    def test_oversize_content_length_is_rejected_before_read(self):
+        with self.SmallReadResponse(b'', headers={'Content-Length': str(web.MAX_RESPONSE_BYTES + 1)}) as response:
+            with self.assertRaisesRegex(web.SyncError, '超过大小上限'):
+                web.read_response_body(response)
+            self.assertEqual(response.read_sizes, [])
+
+    def test_oversize_without_content_length_is_rejected(self):
+        limit = 2 * web.RESPONSE_CHUNK_BYTES
+        with self.SmallReadResponse(b'x' * (limit + 1)) as response:
+            with self.assertRaisesRegex(web.SyncError, '超过大小上限'):
+                web.read_response_body(response, limit=limit)
+            self.assertEqual(response.tell(), limit + 1)
+
+    def test_exact_limit_is_accepted(self):
+        limit = 2 * web.RESPONSE_CHUNK_BYTES
+        with self.SmallReadResponse(b'x' * limit) as response:
+            self.assertEqual(len(web.read_response_body(response, limit=limit)), limit)
+
+    def test_truncated_content_length_is_reported(self):
+        with self.SmallReadResponse(b'partial', headers={'Content-Length': '100'}) as response:
+            with self.assertRaisesRegex(web.SyncError, '读取不完整'):
+                web.read_response_body(response)
+
+
+@unittest.skipUnless(os.name == 'nt', 'Windows DPAPI')
+class DpapiMemoryTests(unittest.TestCase):
+    def test_repeated_session_encryption_reuses_types_and_dlls(self):
+        import ctypes
+        sample = b'dummy-memory-regression-check'
+        self.assertEqual(web.protect(web.protect(sample), decrypt=True), sample)
+        with patch.object(ctypes, 'WinDLL', side_effect=AssertionError('DLL must be reused')):
+            count = len(ctypes._pointer_type_cache)
+            for _ in range(500):
+                self.assertEqual(web.protect(web.protect(sample), decrypt=True), sample)
+            self.assertEqual(len(ctypes._pointer_type_cache), count)
+
 
 class ParserTests(unittest.TestCase):
+    def test_direct_script_startup(self):
+        import subprocess
+        result = subprocess.run([sys.executable, '-X', 'utf8', web.__file__, '--help'],
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout.decode('utf-8', 'replace'))
+        self.assertIn(b'--manage-jobs', result.stdout)
+
+    def test_rfc6238_test_vectors(self):
+        import base64
+        keys = {'SHA1': b'12345678901234567890', 'SHA256': b'12345678901234567890123456789012',
+                'SHA512': b'1234567890123456789012345678901234567890123456789012345678901234'}
+        vectors = [
+            (59, '94287082', '46119246', '90693936'),
+            (1111111109, '07081804', '68084774', '25091201'),
+            (1111111111, '14050471', '67062674', '99943326'),
+            (1234567890, '89005924', '91819424', '93441116'),
+            (2000000000, '69279037', '90698825', '38618901'),
+            (20000000000, '65353130', '77737706', '47863826')]
+        for timestamp, *expected in vectors:
+            for algorithm, code in zip(('SHA1', 'SHA256', 'SHA512'), expected):
+                settings = web.totp_settings(base64.b32encode(keys[algorithm]).decode('ascii'),
+                    {'TotpDigits': 8, 'TotpAlgorithm': algorithm})
+                with self.subTest(timestamp=timestamp, algorithm=algorithm):
+                    self.assertEqual(web.generate_totp(settings, timestamp), code)
+
+    def test_totp_uri_parameters_and_invalid_inputs(self):
+        value = web.totp_settings('otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&digits=8&period=60&algorithm=SHA256')
+        self.assertEqual((value['TotpDigits'], value['TotpPeriod'], value['TotpAlgorithm']), (8, 60, 'SHA256'))
+        value = web.totp_settings('otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP', {'TotpDigits': 8, 'TotpPeriod': 60})
+        self.assertEqual((value['TotpDigits'], value['TotpPeriod']), (6, 30))
+        for seed in ('', 'not_a_key!', 'otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP',
+                     'otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&digits=5',
+                     'otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&period=0',
+                     'otpauth://totp/Test?secret=A&secret=B'):
+            with self.subTest(seed=seed), self.assertRaises(web.SyncError):
+                web.totp_settings(seed)
+
+    def test_totp_form_requires_visible_code_field_and_cas_host(self):
+        page = web.PageParser()
+        page.feed('<form method="post"><input type="hidden" name="execution" value="x"><input type="text" name="token"></form>')
+        self.assertEqual(web.totp_challenge(page, 'https://logincas.tp-link.com:8443/login')[1], 'token')
+        self.assertIsNone(web.totp_challenge(page, web.SERVER))
+        hidden = web.PageParser()
+        hidden.feed('<form method="post"><input type="hidden" name="execution" value="x"><input type="hidden" name="token" value="csrf"></form>')
+        self.assertIsNone(web.totp_challenge(hidden, 'https://logincas.tp-link.com:8443/login'))
+
     def test_fresh_config_is_created_from_template(self):
         with tempfile.TemporaryDirectory(prefix='demo-config-test-') as directory:
             root = Path(directory)
