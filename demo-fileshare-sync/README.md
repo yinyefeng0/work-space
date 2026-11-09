@@ -2,6 +2,10 @@
 
 默认使用 Windows PowerShell 5.1，无需安装 Python、rclone 或网盘客户端。双击 **Start.cmd** 打开中文菜单，可选择手动更新、开启/关闭自动更新、查看状态和日志；另提供可选的 Python 网页登录方案。
 
+## 打包和迁移到另一台 PC
+
+部署步骤见 [DEPLOY.md](DEPLOY.md)。`package_release.py` 可生成源码 ZIP，携带目录配置和同步基线，排除本机 Cookie、加密凭据、日志、锁和临时文件。默认会清空保存的账号密码和 TOTP 密钥；仅供本人迁移的包可明确使用 `--include-private-config` 携带私人配置。部署包位于 Git 忽略的 `dist` 文件夹。新电脑先解压，再运行 `Check-Deployment.cmd`，之后运行 `Start-Python.cmd`。
+
 ## Python 网页登录方案（公司 CAS 统一认证）
 
 如果使用账号密码访问 WebDAV 返回 401，而网页登录正常，可使用新增的 **Python 网页会话方案**。它不使用 WebDAV Basic 用户名/密码认证：先访问网盘登录页，跟随到 `https://logincas.tp-link.com:8443`，获取 CAS 表单的隐藏字段及一次性执行令牌，再提交账号密码，保留网盘会话 Cookie，用 Cookie 和 CSRF 令牌执行 WebDAV 上传。上传仍使用网盘本身的 WebDAV 接口，无法绕过服务器的接口禁用或上传权限限制。

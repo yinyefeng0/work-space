@@ -3,3 +3,5 @@ tests/.work/
 __pycache__/
 config.json
 config.json.tmp
+dist/
+.build/
