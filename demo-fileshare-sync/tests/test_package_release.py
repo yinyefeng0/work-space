@@ -23,6 +23,7 @@ class PackagingTests(unittest.TestCase):
                   'RemoteFolderName': 'backup', 'IntervalMinutes': 1, 'TimeoutSeconds': 10,
                   'Username': 'dummy-user', 'Password': 'dummy-password', 'TotpSecret': 'JBSWY3DPEHPK3PXP',
                   'AutoLogin': True, 'UnrecognizedSecret': 'extra-secret-must-not-copy'}
+        config.update({'UploadAsZip': True, 'ArchiveNamePrefix': 'custom-backup', 'QuietSeconds': 300})
         for name in ('config.json', 'config.example.json'):
             (self.root / name).write_text(json.dumps(config), encoding='utf-8')
         runtime = self.root / '.runtime'
@@ -60,6 +61,9 @@ class PackagingTests(unittest.TestCase):
         self.assertEqual(config['Password'], 'dummy-password')
         self.assertEqual(config['TotpSecret'], 'JBSWY3DPEHPK3PXP')
         self.assertTrue(config['AutoLogin'])
+        self.assertTrue(config['UploadAsZip'])
+        self.assertEqual(config['ArchiveNamePrefix'], 'custom-backup')
+        self.assertEqual(config['QuietSeconds'], 300)
         self.assertTrue(json.loads(content['PACKAGE-MANIFEST.json'])['IncludesPrivateConfig'])
         runtime = [name for name in content if name.startswith('.runtime/')]
         self.assertEqual(runtime, ['.runtime/web-state.json'])

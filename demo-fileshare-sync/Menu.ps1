@@ -11,14 +11,14 @@ while ($true) {
     Write-Host '6. 查看最近同步日志'
     Write-Host '7. Python 网页登录 / 上传（CAS 方案）'
     Write-Host '8. 设置本地监控文件夹和云盘目标文件夹'
-    Write-Host '9. 管理多组任务 / 设置首次同步方式 / 重建基线'
+    Write-Host '9. 管理多组任务 / 首次方式 / 压缩上传 / 静默等待'
     Write-Host '0. 退出菜单'
     $choice = Read-Host '请选择'
     try {
         switch ($choice) {
             '1' { & (Join-Path $PSScriptRoot 'Setup.ps1') }
             '2' {
-                & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Sync.ps1')
+                & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'Sync.ps1') -SkipWait
                 if ($LASTEXITCODE -ne 0) { Write-Host '本次更新失败，详见日志。' }
             }
             '3' { & (Join-Path $PSScriptRoot 'AutoSync.ps1') -Action Enable }

@@ -1,0 +1,6 @@
+$ORIGIN rpz-mac.local.
+$TTL 60
+@ IN SOA localhost. hostmaster.localhost. (
+    2026111001 3600 900 604800 60
+)
+  IN NS localhost.

@@ -1,0 +1,32 @@
+{
+    "manifest_version": 3,
+
+    "name": "TOTP Auto Popup",
+
+    "version": "1.0.0",
+
+    "description": "访问 www.test.com 自动显示最新 TOTP 验证码",
+
+    "permissions": [],
+
+    "host_permissions": [
+        "http://127.0.0.1:8765/*"
+    ],
+
+    "background": {
+        "service_worker": "background.js"
+    },
+
+    "content_scripts": [
+        {
+            "matches": [
+                "http://logincas.tp-link.com:8443/login?*",
+                "https://logincas.tp-link.com:8443/login?*"
+            ],
+            "js": [
+                "content.js"
+            ],
+            "run_at": "document_idle"
+        }
+    ]
+}

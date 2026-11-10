@@ -18,7 +18,7 @@ FILES = (
 )
 PRIVATE_FIELDS = ('Username', 'Password', 'TotpSecret')
 CONFIG_FIELDS = frozenset(('SourcePath', 'ServerUrl', 'WebDavBaseUrl', 'RemoteParent',
-    'RemoteFolderName', 'InitialSync', 'SyncJobs', 'IntervalMinutes', 'TimeoutSeconds',
+    'RemoteFolderName', 'InitialSync', 'SyncJobs', 'UploadAsZip', 'ArchiveNamePrefix', 'QuietSeconds', 'IntervalMinutes', 'TimeoutSeconds',
     'TaskName', 'AutoLogin', 'Username', 'Password', 'TotpSecret', 'TotpDigits',
     'TotpPeriod', 'TotpAlgorithm'))
 

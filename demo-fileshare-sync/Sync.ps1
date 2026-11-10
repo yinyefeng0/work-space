@@ -1,6 +1,6 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
-param()
+param([switch]$SkipWait)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'Sync.Core.psm1') -Force
 $runtime = Join-Path $PSScriptRoot '.runtime'
@@ -12,7 +12,9 @@ try {
     $config = Read-SyncConfig $PSScriptRoot
     if (Test-PythonSyncMode $config) {
         $python = Get-Command python.exe -ErrorAction Stop
-        & $python.Source (Join-Path $PSScriptRoot 'web_login_upload.py') --once
+        $syncArgs = @((Join-Path $PSScriptRoot 'web_login_upload.py'), '--once')
+        if ($SkipWait) { $syncArgs += '--skip-wait' }
+        & $python.Source @syncArgs
         $pythonCode = $LASTEXITCODE
         if ($pythonCode -eq 2) {
             $task = Get-ScheduledTask -TaskName $config.TaskName -ErrorAction SilentlyContinue

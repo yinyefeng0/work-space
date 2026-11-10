@@ -145,7 +145,7 @@ class WebLoginTests(unittest.TestCase):
         source = self.root / 'source'
         source.mkdir()
         config = {'ServerUrl': web.SERVER, 'SourcePath': str(source), 'RemoteParent': '/目标/OGSM',
-                  'RemoteFolderName': 'demo', 'IntervalMinutes': 1, 'TimeoutSeconds': 10}
+                  'RemoteFolderName': 'demo', 'IntervalMinutes': 1, 'TimeoutSeconds': 10, 'QuietSeconds': 0}
         (self.root / 'config.json').write_text(json.dumps(config), encoding='utf-8')
         self.client = web.WebSync(self.root)
         self.site = FakeSite(self.client)
@@ -187,6 +187,267 @@ class WebLoginTests(unittest.TestCase):
         self.client.load_session()
         self.assertTrue(self.site.logged_in())
         self.assertEqual(self.client.token, 'csrf-token')
+
+    def upload_job(self, zipped=False, quiet=0, mode='upload_all', target='/目标/OGSM/demo'):
+        job = self.mapping(mode=mode, target=target)
+        job.update({'UploadAsZip': zipped, 'QuietSeconds': quiet})
+        self.set_jobs([job])
+        self.login()
+
+    def zip_members(self, name):
+        import zipfile
+        with zipfile.ZipFile(io.BytesIO(self.site.files[name])) as archive:
+            return {item: archive.read(item) for item in archive.namelist()}
+
+    def test_quiet_period_resets_on_changes_and_uploads_only_after_five_minutes(self):
+        self.upload_job(quiet=300)
+        file = self.source / 'file.txt'
+        file.write_bytes(b'first')
+        for moment in (1000, 1299):
+            with patch('time.time', return_value=moment):
+                self.assertEqual(self.client.once(), (0, 0))
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls))
+        file.write_bytes(b'continued editing')
+        for moment in (1300, 1599):
+            with patch('time.time', return_value=moment):
+                self.assertEqual(self.client.once(), (0, 0))
+        with patch('time.time', return_value=1600):
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(self.site.files['/目标/OGSM/demo/file.txt'], b'continued editing')
+
+    def test_quiet_timer_survives_restart_and_handles_clock_rollback(self):
+        self.upload_job(quiet=300)
+        (self.source / 'file.txt').write_bytes(b'file')
+        with patch('time.time', return_value=1000):
+            self.client.once()
+        fresh = web.WebSync(self.root)
+        self.site.client = fresh
+        fresh.opener = fresh.direct = self.site
+        for moment in (900, 1199):
+            with patch('time.time', return_value=moment):
+                self.assertEqual(fresh.once(), (0, 0))
+        with patch('time.time', return_value=1200):
+            self.assertEqual(fresh.once(), (1, 0))
+
+    def test_manual_menu_uploads_enabled_jobs_immediately_without_changing_auto_wait(self):
+        files = self.mapping(target='/目标/OGSM/files')
+        zipped = self.mapping(target='/目标/OGSM/zipped')
+        zipped['UploadAsZip'] = True
+        disabled = self.mapping(target='/目标/OGSM/disabled', enabled=False)
+        for job in (files, zipped, disabled):
+            job['QuietSeconds'] = 300
+        self.set_jobs([files, zipped, disabled])
+        self.login()
+        path = self.source / 'file.txt'
+        path.write_bytes(b'first')
+        config_before = (self.root / 'config.json').read_bytes()
+        with patch('time.time', return_value=1000), patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            with patch('builtins.input', side_effect=['3', '0']):
+                self.client.menu()
+            self.assertEqual(self.client.once(skip_wait=True), (0, 2))
+        self.assertEqual(set(self.site.files), {
+            '/目标/OGSM/files/file.txt', '/目标/OGSM/zipped/demo_20261109_183025.zip'})
+        self.assertEqual(self.zip_members('/目标/OGSM/zipped/demo_20261109_183025.zip')['source/file.txt'], b'first')
+        self.assertEqual((self.root / 'config.json').read_bytes(), config_before)
+        path.write_bytes(b'next batch')
+        for moment in (1001, 1300):
+            with patch('time.time', return_value=moment):
+                self.assertEqual(self.client.once(), (0, 0))
+        self.assertEqual(self.site.files['/目标/OGSM/files/file.txt'], b'first')
+        with patch('time.time', return_value=1301):
+            self.assertEqual(self.client.once(), (2, 0))
+        self.assertEqual(self.site.files['/目标/OGSM/files/file.txt'], b'next batch')
+
+    def test_manual_update_preserves_initial_skip_and_uploads_later_zip_changes(self):
+        self.upload_job(zipped=True, quiet=300, mode='skip_existing')
+        (self.source / 'old.txt').write_bytes(b'old')
+        self.assertEqual(self.client.once(skip_wait=True), (0, 1))
+        self.assertEqual(self.site.files, {})
+        (self.source / 'new.txt').write_bytes(b'new')
+        with patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(skip_wait=True), (1, 0))
+        members = self.zip_members('/目标/OGSM/demo/demo_20261109_183025.zip')
+        self.assertEqual(members['source/old.txt'], b'old')
+        self.assertEqual(members['source/new.txt'], b'new')
+
+    def test_manual_update_still_defers_if_source_changes_during_compression(self):
+        self.upload_job(zipped=True, quiet=300)
+        path = self.source / 'file.txt'
+        path.write_bytes(b'initial')
+        original = self.client.write_snapshot_zip
+        def mutate(job, entries, hashes, zipped):
+            original(job, entries, hashes, zipped)
+            path.write_bytes(b'continued editing')
+        with patch.object(self.client, 'write_snapshot_zip', side_effect=mutate):
+            self.assertEqual(self.client.once(skip_wait=True), (0, 0))
+        self.assertEqual(self.site.files, {})
+        snapshot = next(iter(web.load_sync_state(self.client.runtime / 'web-state.json')['jobs'].values()))
+        self.assertFalse(snapshot['initialized'])
+
+    def test_cli_skip_wait_uploads_now_while_plain_once_waits(self):
+        self.upload_job(quiet=300)
+        (self.source / 'file.txt').write_bytes(b'content')
+        with patch.object(web, 'WebSync', return_value=self.client), patch('time.time', return_value=1000):
+            with patch('sys.argv', ['web_login_upload.py', '--once']):
+                self.assertEqual(web.main(), 0)
+            self.assertEqual(self.site.files, {})
+            with patch('sys.argv', ['web_login_upload.py', '--once', '--skip-wait']):
+                self.assertEqual(web.main(), 0)
+        self.assertEqual(self.site.files['/目标/OGSM/demo/file.txt'], b'content')
+
+    def test_waiting_job_does_not_block_ready_job(self):
+        waiting = self.mapping(target='/目标/OGSM/waiting')
+        waiting['QuietSeconds'] = 300
+        ready = self.mapping(target='/目标/OGSM/ready')
+        ready['QuietSeconds'] = 0
+        self.set_jobs([waiting, ready])
+        self.login()
+        (self.source / 'file.txt').write_bytes(b'file')
+        with patch('time.time', return_value=1000):
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(set(self.site.files), {'/目标/OGSM/ready/file.txt'})
+
+    def test_zip_contains_entire_directory_and_preserves_same_second_history(self):
+        self.upload_job(zipped=True)
+        (self.source / 'a.txt').write_bytes(b'first')
+        (self.source / '报告.txt').write_bytes(b'report')
+        (self.source / 'empty').mkdir()
+        with patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(), (1, 0))
+            first = '/目标/OGSM/demo/demo_20261109_183025.zip'
+            members = self.zip_members(first)
+            self.assertEqual(members['source/a.txt'], b'first')
+            self.assertEqual(members['source/报告.txt'], b'report')
+            self.assertIn('source/empty/', members)
+            self.assertEqual(self.client.once(), (0, 2))
+            (self.source / 'a.txt').write_bytes(b'changed')
+            self.assertEqual(self.client.once(), (1, 0))
+        second = '/目标/OGSM/demo/demo_20261109_183025_002.zip'
+        self.assertEqual(self.zip_members(first)['source/a.txt'], b'first')
+        self.assertEqual(self.zip_members(second)['source/a.txt'], b'changed')
+        self.assertEqual(self.zip_members(second)['source/报告.txt'], b'report')
+        self.assertEqual(len(self.site.files), 2)
+
+    def test_zip_skip_initial_still_packages_whole_folder_when_new_file_arrives(self):
+        self.upload_job(zipped=True, mode='skip_existing')
+        (self.source / 'old.txt').write_bytes(b'old')
+        self.assertEqual(self.client.once(), (0, 1))
+        self.assertEqual(self.site.files, {})
+        (self.source / 'new.txt').write_bytes(b'new')
+        with patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(), (1, 0))
+        members = self.zip_members('/目标/OGSM/demo/demo_20261109_183025.zip')
+        self.assertEqual(members['source/old.txt'], b'old')
+        self.assertEqual(members['source/new.txt'], b'new')
+
+    def test_zip_records_deletions_without_deleting_previous_archives(self):
+        self.upload_job(zipped=True)
+        file = self.source / 'delete.txt'
+        file.write_bytes(b'old')
+        with patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.client.once()
+            file.unlink()
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(len(self.site.files), 2)
+        self.assertNotIn('source/delete.txt', self.zip_members('/目标/OGSM/demo/demo_20261109_183025_002.zip'))
+        self.assertFalse(any(method == 'DELETE' for method, _ in self.site.calls))
+
+    def test_source_changed_while_compressing_defers_and_cleans_temporary_zip(self):
+        self.upload_job(zipped=True, quiet=300)
+        file = self.source / 'file.txt'
+        file.write_bytes(b'initial')
+        with patch('time.time', return_value=1000):
+            self.client.once()
+        original = self.client.write_snapshot_zip
+        temporary_paths = []
+        def mutate(job, entries, hashes, path):
+            original(job, entries, hashes, path)
+            temporary_paths.append(path)
+            file.write_bytes(b'continued editing')
+        with patch('time.time', return_value=1300), patch.object(self.client, 'write_snapshot_zip', side_effect=mutate):
+            self.assertEqual(self.client.once(), (0, 0))
+        self.assertFalse(any(path.exists() for path in temporary_paths))
+        self.assertFalse(any(method in ('PUT', 'MKCOL') for method, _ in self.site.calls))
+        with patch('time.time', return_value=1599):
+            self.assertEqual(self.client.once(), (0, 0))
+        with patch('time.time', return_value=1600):
+            self.assertEqual(self.client.once(), (1, 0))
+
+    def test_failed_zip_upload_does_not_advance_state(self):
+        self.upload_job(zipped=True)
+        (self.source / 'file.txt').write_bytes(b'data')
+        original = self.site.open
+        def fail_put(request, timeout):
+            if request.get_method() == 'PUT':
+                return Response(code=503)
+            return original(request, timeout)
+        with patch.object(self.site, 'open', side_effect=fail_put):
+            with self.assertRaises(web.SyncError):
+                self.client.once()
+        snapshot = next(iter(web.load_sync_state(self.client.runtime / 'web-state.json')['jobs'].values()))
+        self.assertFalse(snapshot['initialized'])
+        self.assertNotIn('last_archive', snapshot)
+        self.assertEqual(self.client.once(), (1, 0))
+
+    def test_job_manager_sets_zip_and_quiet_period(self):
+        with patch('builtins.input', side_effect=['7', '1', '2', '300', '0']):
+            self.client.manage_jobs()
+        job = web.sync_jobs(web.read_config(self.root))[0]
+        self.assertTrue(job['UploadAsZip'])
+        self.assertEqual(job['QuietSeconds'], 300)
+        self.assertEqual(self.site.calls, [])
+
+    def test_job_manager_saves_custom_archive_prefix_and_upload_uses_it(self):
+        self.upload_job(zipped=True)
+        with patch('builtins.input', side_effect=['8', '1', '项目备份', '0']):
+            self.client.manage_jobs()
+        job = web.sync_jobs(web.read_config(self.root))[0]
+        self.assertEqual(job['ArchiveNamePrefix'], '项目备份')
+        (self.source / 'a.txt').write_bytes(b'content')
+        with patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(), (1, 0))
+        members = self.zip_members('/目标/OGSM/demo/项目备份_20261109_183025.zip')
+        self.assertEqual(members['source/a.txt'], b'content')
+
+    def test_skip_baseline_also_waits_until_directory_is_quiet(self):
+        self.upload_job(zipped=True, quiet=300, mode='skip_existing')
+        (self.source / 'old.txt').write_bytes(b'old')
+        with patch('time.time', return_value=1000):
+            self.assertEqual(self.client.once(), (0, 0))
+        state = web.load_sync_state(self.client.runtime / 'web-state.json')
+        self.assertFalse(next(iter(state['jobs'].values()))['initialized'])
+        with patch('time.time', return_value=1300):
+            self.assertEqual(self.client.once(), (0, 1))
+        self.assertEqual(self.site.files, {})
+
+    def test_empty_folder_can_be_uploaded_as_zip(self):
+        self.upload_job(zipped=True)
+        with patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(), (1, 0))
+            self.assertEqual(self.client.once(), (0, 0))
+        self.assertEqual(self.zip_members('/目标/OGSM/demo/demo_20261109_183025.zip'), {'source/': b''})
+
+    def test_changes_during_zip_upload_remain_pending_for_next_quiet_window(self):
+        self.upload_job(zipped=True, quiet=300)
+        file = self.source / 'file.txt'
+        file.write_bytes(b'first batch')
+        with patch('time.time', return_value=1000):
+            self.client.once()
+        original = self.site.open
+        def edit_after_upload(request, timeout):
+            response = original(request, timeout)
+            if request.get_method() == 'PUT':
+                file.write_bytes(b'next batch')
+            return response
+        with patch('time.time', return_value=1300), patch.object(self.site, 'open', side_effect=edit_after_upload), patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(self.zip_members('/目标/OGSM/demo/demo_20261109_183025.zip')['source/file.txt'], b'first batch')
+        for moment in (1360, 1659):
+            with patch('time.time', return_value=moment):
+                self.assertEqual(self.client.once(), (0, 0))
+        with patch('time.time', return_value=1660), patch.object(web, 'archive_timestamp', return_value='20261109_183025'):
+            self.assertEqual(self.client.once(), (1, 0))
+        self.assertEqual(self.zip_members('/目标/OGSM/demo/demo_20261109_183025_002.zip')['source/file.txt'], b'next batch')
 
     def set_jobs(self, jobs):
         config = web.read_config(self.root)
@@ -574,6 +835,17 @@ class WebLoginTests(unittest.TestCase):
         self.assertNotIn('dummy-password', log)
         self.assertNotIn('test@example.com', log)
 
+    def test_manual_skip_wait_is_preserved_after_automatic_relogin(self):
+        self.upload_job(quiet=300)
+        self.enable_auto_login()
+        self.site.expired = True
+        (self.source / 'file.txt').write_bytes(b'content')
+        count = len(self.site.calls)
+        with patch('builtins.input', side_effect=AssertionError('No interactive prompt')):
+            self.assertEqual(self.client.once(skip_wait=True), (1, 0))
+        self.assertEqual(sum(method == 'POST' for method, _ in self.site.calls[count:]), 1)
+        self.assertEqual(self.site.files['/目标/OGSM/demo/file.txt'], b'content')
+
     def test_missing_session_can_auto_login_from_config(self):
         self.enable_auto_login()
         (self.source / 'file.txt').write_bytes(b'contents')
@@ -926,6 +1198,44 @@ class DpapiMemoryTests(unittest.TestCase):
 
 
 class ParserTests(unittest.TestCase):
+    def test_archive_prefix_defaults_inheritance_and_per_job_override(self):
+        config = json.loads(Path(web.__file__).with_name('config.example.json').read_text(encoding='utf-8-sig'))
+        config.pop('ArchiveNamePrefix', None)
+        self.assertEqual(web.sync_jobs(config)[0]['ArchiveNamePrefix'], 'demo')
+        config['ArchiveNamePrefix'] = 'shared'
+        self.assertEqual(web.sync_jobs(config)[0]['ArchiveNamePrefix'], 'shared')
+        config['SyncJobs'] = [
+            {'SourcePath': 'one', 'RemotePath': '/one'},
+            {'SourcePath': 'two', 'RemotePath': '/two', 'ArchiveNamePrefix': 'custom'}]
+        self.assertEqual([job['ArchiveNamePrefix'] for job in web.sync_jobs(config)], ['shared', 'custom'])
+
+    def test_archive_prefix_rejects_paths_and_invalid_file_names(self):
+        for invalid in ('', ' ', '../bad', 'a\\b', 'a:b', 'a?b', 'a\nb', 'a\x00b', '.', '..', 'a.', ' a', 'a ', None, 12):
+            with self.subTest(prefix=invalid), self.assertRaises(web.SyncError):
+                web.archive_name_prefix(invalid)
+
+    def test_archive_timestamp_has_seconds_in_beijing_time(self):
+        from datetime import datetime, timedelta, timezone
+        expected_zone = timezone(timedelta(hours=8))
+        with patch.object(web, 'datetime') as clock:
+            clock.now.return_value = datetime(2026, 11, 9, 18, 30, 25, tzinfo=expected_zone)
+            self.assertEqual(web.archive_timestamp(), '20261109_183025')
+            clock.now.assert_called_once_with(expected_zone)
+
+    def test_upload_options_default_and_validation(self):
+        config = json.loads(Path(web.__file__).with_name('config.example.json').read_text(encoding='utf-8-sig'))
+        config.pop('QuietSeconds', None)
+        self.assertEqual(web.sync_jobs(config)[0]['QuietSeconds'], 300)
+        self.assertFalse(web.sync_jobs(config)[0]['UploadAsZip'])
+        for invalid in (-1, True, '300'):
+            config['QuietSeconds'] = invalid
+            with self.subTest(quiet=invalid), self.assertRaises(web.SyncError):
+                web.sync_jobs(config)
+        config['QuietSeconds'] = 0
+        config['UploadAsZip'] = 'yes'
+        with self.assertRaises(web.SyncError):
+            web.sync_jobs(config)
+
     def test_direct_script_startup(self):
         import subprocess
         result = subprocess.run([sys.executable, '-X', 'utf8', web.__file__, '--help'],

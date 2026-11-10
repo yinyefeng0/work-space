@@ -34,6 +34,7 @@ def main():
     for index, job in enumerate(jobs, 1):
         if not job['Enabled']:
             continue
+        print('任务 {} 上传方式：{}；静默等待 {} 秒。'.format(index, '整个目录 ZIP' if job['UploadAsZip'] else '逐文件', job['QuietSeconds']))
         try:
             available = Path(job['SourcePath']).is_dir()
         except OSError:

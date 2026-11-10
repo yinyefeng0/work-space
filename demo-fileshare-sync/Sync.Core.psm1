@@ -25,7 +25,10 @@ function Test-PythonSyncMode {
     param($Config)
     $jobs = $Config.PSObject.Properties['SyncJobs']
     $mode = $Config.PSObject.Properties['InitialSync']
-    return (($jobs -and $null -ne $jobs.Value) -or ($mode -and $mode.Value -eq 'skip_existing'))
+    $zip = $Config.PSObject.Properties['UploadAsZip']
+    $quiet = $Config.PSObject.Properties['QuietSeconds']
+    return (($jobs -and $null -ne $jobs.Value) -or ($mode -and $mode.Value -eq 'skip_existing') -or
+        ($zip -and $zip.Value -eq $true) -or (-not $quiet) -or ([int]$quiet.Value -gt 0))
 }
 
 function Write-SyncLog {

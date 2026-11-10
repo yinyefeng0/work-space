@@ -1,0 +1,2 @@
+# PPPoE WAN MAC addresses. One MAC per line; comments start with #.
+AA:BB:CC:DD:FF:EE

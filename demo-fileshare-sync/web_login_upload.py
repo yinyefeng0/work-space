@@ -14,12 +14,15 @@ import json
 import os
 import sys
 import struct
+import tempfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zipfile
 from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -55,6 +58,10 @@ class TotpRejected(LoginRequired):
 
 
 class MemoryPressureError(SyncError):
+    pass
+
+
+class SourceChanged(SyncError):
     pass
 
 
@@ -336,11 +343,22 @@ def target_folder(config):
     return config['RemoteParent'].rstrip('/') + '/' + config['RemoteFolderName']
 
 
+def archive_name_prefix(value):
+    if (not isinstance(value, str) or not value.strip() or value != value.strip()
+            or value.endswith('.') or value in ('.', '..')
+            or any(char in '<>:"/\\|?*' or ord(char) < 32 or ord(char) == 127 for char in value)):
+        raise SyncError('ArchiveNamePrefix 请输入有效文件名前缀，不能含路径、特殊字符或首尾空格；默认 demo。')
+    return value
+
+
 def sync_jobs(config):
     raw = config.get('SyncJobs')
     if raw is None:
         raw = [{'SourcePath': config['SourcePath'], 'RemotePath': target_folder(config),
-                'InitialSync': config.get('InitialSync', 'upload_all')}]
+                'InitialSync': config.get('InitialSync', 'upload_all'),
+                'UploadAsZip': config.get('UploadAsZip', False),
+                'ArchiveNamePrefix': config.get('ArchiveNamePrefix', 'demo'),
+                'QuietSeconds': config.get('QuietSeconds', 300)}]
     if not isinstance(raw, list):
         raise SyncError('SyncJobs 必须是任务数组，或为 null 以使用原单组配置。')
     jobs, seen = [], set()
@@ -353,6 +371,11 @@ def sync_jobs(config):
         mode = item.get('InitialSync', config.get('InitialSync', 'upload_all'))
         if mode not in ('upload_all', 'skip_existing') or not isinstance(item.get('Enabled', True), bool):
             raise SyncError('任务 InitialSync 应为 upload_all / skip_existing，Enabled 应为 true / false。')
+        zipped = item.get('UploadAsZip', config.get('UploadAsZip', False))
+        quiet = item.get('QuietSeconds', config.get('QuietSeconds', 300))
+        prefix = archive_name_prefix(item.get('ArchiveNamePrefix', config.get('ArchiveNamePrefix', 'demo')))
+        if not isinstance(zipped, bool) or isinstance(quiet, bool) or not isinstance(quiet, int) or quiet < 0:
+            raise SyncError('UploadAsZip 应为 true / false；QuietSeconds 应为大于等于 0 的整数。')
         source = str(Path(os.path.abspath(os.path.expandvars(os.path.expanduser(item['SourcePath'])))))
         identity = (os.path.normcase(source), target)
         if identity in seen:
@@ -360,7 +383,8 @@ def sync_jobs(config):
         seen.add(identity)
         jobs.append({'Name': str(item.get('Name') or '任务{}'.format(index + 1)),
                      'SourcePath': source, 'RemotePath': target, 'InitialSync': mode,
-                     'Enabled': item.get('Enabled', True)})
+                     'Enabled': item.get('Enabled', True), 'UploadAsZip': zipped, 'QuietSeconds': quiet,
+                     'ArchiveNamePrefix': prefix})
     return jobs
 
 
@@ -411,6 +435,36 @@ def digest(stream):
     return result.hexdigest()
 
 
+def directory_signature(source, entries):
+    result = hashlib.sha256()
+    for path, directory in entries:
+        info = path.stat()
+        record = [path.relative_to(source).as_posix(), directory, info.st_size if not directory else 0,
+                  info.st_mtime_ns, info.st_ctime_ns]
+        result.update(json.dumps(record, ensure_ascii=False).encode('utf-8'))
+        result.update(b'\n')
+    return result.hexdigest()
+
+
+def content_tree(files, directories):
+    result = hashlib.sha256()
+    for name in sorted(directories):
+        result.update(('D:' + name + '\n').encode('utf-8'))
+    for name, item in sorted(files.items()):
+        result.update(json.dumps([name, item['hash']], ensure_ascii=False).encode('utf-8'))
+        result.update(b'\n')
+    return result.hexdigest()
+
+
+def archive_timestamp():
+    return datetime.now(timezone(timedelta(hours=8))).strftime('%Y%m%d_%H%M%S')
+
+
+def archive_folder_name(job):
+    name = Path(job['SourcePath']).name or job['Name'] or 'folder'
+    return ''.join('_' if char in '<>:"/\\|?*' else char for char in name).rstrip('. ') or 'folder'
+
+
 class WebSync:
     def __init__(self, root=ROOT):
         self.root = Path(root)
@@ -434,6 +488,8 @@ class WebSync:
                   '只建基线、不上传' if job['InitialSync'] == 'skip_existing' else '全量上传'))
             print('    本地：' + job['SourcePath'])
             print('    云盘：' + job['RemotePath'])
+            print('    上传：{}；静默等待 {} 秒'.format('整个目录压缩为 ZIP' if job['UploadAsZip'] else '逐文件', job['QuietSeconds']))
+            print('    压缩包名：' + job['ArchiveNamePrefix'] + '_年月日_时分秒.zip')
 
     def configure_folders(self):
         current = read_config(self.root)
@@ -495,7 +551,9 @@ class WebSync:
             self.config = read_config(self.root)
             jobs = sync_jobs(self.config)
             self.show_folders()
-            print('1.添加任务  2.编辑任务路径  3.启用/停用任务  4.移除任务\n5.设置首次同步方式  6.重建所选任务基线（当前全部文件不上传）  0.返回')
+            print('1.添加任务  2.编辑任务路径  3.启用/停用任务  4.移除任务\n'
+                  '5.设置首次同步方式  6.重建所选任务基线（当前全部文件不上传）\n'
+                  '7.配置压缩上传和更新完成等待时间  8.修改压缩包名前缀  0.返回')
             action = input('请选择：').strip()
             if action == '0':
                 return
@@ -506,7 +564,7 @@ class WebSync:
                     mode = self.select_initial_mode()
                     jobs.append({'Name': '任务{}'.format(len(jobs) + 1), 'SourcePath': source,
                                  'RemotePath': target, 'InitialSync': mode, 'Enabled': True})
-                elif action in ('2', '3', '4', '5', '6'):
+                elif action in ('2', '3', '4', '5', '6', '7', '8'):
                     index = self.select_job(jobs)
                     if action == '2':
                         jobs[index]['SourcePath'] = local_folder(input('本地文件夹 [回车保留]：').strip() or jobs[index]['SourcePath'])
@@ -518,13 +576,26 @@ class WebSync:
                     elif action == '5':
                         jobs[index]['InitialSync'] = self.select_initial_mode(jobs[index]['InitialSync'])
                         print('此选项只影响尚未建立状态的任务；已有任务可选择 6 立即重建基线。')
+                    elif action == '7':
+                        default = '2' if jobs[index]['UploadAsZip'] else '1'
+                        mode = input('上传方式：1.逐文件  2.整个目录压缩为 ZIP [{}]：'.format(default)).strip() or default
+                        if mode not in ('1', '2'):
+                            raise SyncError('请输入 1 或 2。')
+                        value = input('连续无变化多少秒后上传 [{}]（0 表示不等待）：'.format(jobs[index]['QuietSeconds'])).strip()
+                        quiet = int(value) if value else jobs[index]['QuietSeconds']
+                        if quiet < 0:
+                            raise SyncError('等待秒数不能为负数。')
+                        jobs[index].update({'UploadAsZip': mode == '2', 'QuietSeconds': quiet})
+                    elif action == '8':
+                        value = input('压缩包名前缀 [{}]（时间和 .zip 自动添加；回车保留）：'.format(jobs[index]['ArchiveNamePrefix'])).strip()
+                        jobs[index]['ArchiveNamePrefix'] = archive_name_prefix(value or jobs[index]['ArchiveNamePrefix'])
                     else:
                         print('重建基线后，当前已有文件（含尚未上传的修改）会被视为现状，以后发生变化才上传。')
                         if input('确认重建？输入 YES：').strip().upper() == 'YES':
                             self.baseline_job(index)
                         continue
                 else:
-                    raise SyncError('请输入 0 到 6。')
+                    raise SyncError('请输入 0 到 8。')
                 self.save_jobs(jobs)
                 print('任务设置已保存；移除任务不会删除本地或云盘文件。')
             except (SyncError, OSError, ValueError) as error:
@@ -895,23 +966,25 @@ class WebSync:
         with path.open('a', encoding='utf-8') as stream:
             stream.write(line + '\n')
 
-    def once(self):
+    def once(self, skip_wait=False):
         try:
-            return self._once_with_relogin()
+            if skip_wait:
+                self.log('MANUAL 立即检查全部启用任务，跳过本轮静默等待；仍遵守首次同步和增量规则。')
+            return self._once_with_relogin(skip_wait=skip_wait)
         except MemoryError:
             gc.collect()
             raise MemoryPressureError('本轮同步内存不足，已中止本轮；下次同步将重试。') from None
 
-    def _once_with_relogin(self):
+    def _once_with_relogin(self, skip_wait=False):
         try:
-            return self._once()
+            return self._once(skip_wait=skip_wait)
         except LoginRequired as reason:
             with sync_lock(self.runtime):
                 self.auto_login(reason)
             # Outside the except/try: authentication failures here cannot trigger another login.
-            return self._once()
+            return self._once(skip_wait=skip_wait)
 
-    def _once(self):
+    def _once(self, skip_wait=False):
         with sync_lock(self.runtime):
             self.config = read_config(self.root)
             jobs = [job for job in sync_jobs(self.config) if job['Enabled']]
@@ -934,7 +1007,7 @@ class WebSync:
             uploaded = unchanged = baselined = 0
             for job in ready:
                 try:
-                    counts = self.sync_job(job, state, state_path)
+                    counts = self.sync_job(job, state, state_path, skip_wait=skip_wait)
                     uploaded += counts[0]
                     unchanged += counts[1]
                     baselined += counts[2]
@@ -957,10 +1030,32 @@ class WebSync:
     def save_sync_state(self, path, state):
         atomic_write(path, json.dumps(state, ensure_ascii=False).encode('utf-8'))
 
-    def record_baseline(self, job, entries):
+    def quiet_ready(self, job, snapshot, signature, skip_wait=False):
+        now = time.time()
+        observed = snapshot.get('settling', {})
+        since = observed.get('since')
+        if (observed.get('signature') != signature or not isinstance(since, (int, float)) or now < since):
+            since = now
+            snapshot['settling'] = {'signature': signature, 'since': since}
+        elapsed = now - since
+        if not skip_wait and elapsed < job['QuietSeconds']:
+            self.log('WAITING {} 连续无变化 {} 秒，需 {} 秒；本轮不上传。'.format(
+                job['Name'], max(0, int(elapsed)), job['QuietSeconds']))
+            return False
+        return True
+
+    def reset_quiet(self, job, snapshot):
         source = Path(job['SourcePath'])
+        entries = source_entries(source)
+        snapshot['settling'] = {'signature': directory_signature(source, entries), 'since': time.time()}
+        self.log('WAITING {} 检测到目录仍在更新，重新计时。'.format(job['Name']))
+
+    def record_baseline(self, job, entries, announce=True):
+        source = Path(job['SourcePath'])
+        signature = directory_signature(source, entries)
         files = {}
-        self.log('BASELINE_START {} 正在记录现有文件，不上传。'.format(job['Name']))
+        if announce:
+            self.log('BASELINE_START {} 正在记录现有文件，不上传。'.format(job['Name']))
         for path, directory in entries:
             if directory:
                 continue
@@ -969,11 +1064,16 @@ class WebSync:
                 checksum = digest(stream)
                 after = os.fstat(stream.fileno())
             if before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns:
-                raise SyncError('建立基线时文件发生变化，请下一轮重试：' + str(path))
+                raise SourceChanged('建立基线时文件发生变化，请下一轮重试：' + str(path))
             files[path.relative_to(source).as_posix()] = {'hash': checksum, 'etag': '', 'baseline': True}
             if len(files) % 1000 == 0:
-                self.log('BASELINE_PROGRESS {} recorded={}'.format(job['Name'], len(files)))
-        return {'scope': job_scope(job, self.dav_base), 'initialized': True, 'files': files}
+                self.log('{} {} recorded={}'.format('BASELINE_PROGRESS' if announce else 'SCAN_PROGRESS', job['Name'], len(files)))
+        if directory_signature(source, source_entries(source)) != signature:
+            raise SourceChanged('建立基线期间目录发生变化，请下一轮重试。')
+        directories = [path.relative_to(source).as_posix() for path, directory in entries if directory]
+        return {'scope': job_scope(job, self.dav_base), 'initialized': True, 'files': files,
+                'directories': directories, 'tree_hash': content_tree(files, directories),
+                'settling': {'signature': signature, 'since': time.time()}}
 
     def baseline_job(self, index):
         with sync_lock(self.runtime):
@@ -996,21 +1096,34 @@ class WebSync:
             self.save_session()
             self.log('BASELINE_DONE {} recorded={} uploaded=0'.format(job['Name'], len(snapshot['files'])))
 
-    def sync_job(self, job, state, state_path):
+    def sync_job(self, job, state, state_path, skip_wait=False):
         source = Path(job['SourcePath'])
         entries = source_entries(source)  # Complete this job's enumeration before remote writes.
         self.assert_job_parent(job)
         scope = job_scope(job, self.dav_base)
         key = scope_key(scope)
         previous = state['jobs'].get(key)
-        if (not previous or not previous.get('initialized')) and job['InitialSync'] == 'skip_existing':
-            snapshot = self.record_baseline(job, entries)
+        snapshot = previous or {'scope': scope, 'initialized': False, 'files': {}}
+        signature = directory_signature(source, entries)
+        if not self.quiet_ready(job, snapshot, signature, skip_wait=skip_wait):
             state['jobs'][key] = snapshot
             self.save_sync_state(state_path, state)
-            self.log('BASELINE_DONE {} recorded={} uploaded=0'.format(job['Name'], len(snapshot['files'])))
-            return 0, len(snapshot['files']), len(snapshot['files']), 0
-        snapshot = previous or {'scope': scope, 'initialized': True, 'files': {}}
+            return 0, 0, 0, 0
+        if (not previous or not previous.get('initialized')) and job['InitialSync'] == 'skip_existing':
+            baseline = self.record_baseline(job, entries)
+            baseline['settling'] = snapshot['settling']
+            state['jobs'][key] = baseline
+            self.save_sync_state(state_path, state)
+            self.log('BASELINE_DONE {} recorded={} uploaded=0'.format(job['Name'], len(baseline['files'])))
+            return 0, len(baseline['files']), len(baseline['files']), 0
         state['jobs'][key] = snapshot
+        if job['UploadAsZip']:
+            return self.sync_archive(job, snapshot, entries, signature, state, state_path)
+        # Recheck immediately before this batch starts writing to the remote folder.
+        if directory_signature(source, source_entries(source)) != signature:
+            self.reset_quiet(job, snapshot)
+            self.save_sync_state(state_path, state)
+            return 0, 0, 0, 0
         present = {path.relative_to(source).as_posix() for path, directory in entries if not directory}
         for missing in set(snapshot['files']) - present:
             del snapshot['files'][missing]  # Forget local deletions without deleting remote data.
@@ -1080,8 +1193,96 @@ class WebSync:
                 failed += 1
                 self.log('ERROR {}: {}'.format(relative, error))
         self.save_sync_state(state_path, state)
+        if not failed:
+            snapshot['initialized'] = True
+            snapshot['directories'] = [path.relative_to(source).as_posix() for path, directory in entries if directory]
+            snapshot['tree_hash'] = content_tree(snapshot['files'], snapshot['directories'])
+            self.save_sync_state(state_path, state)
         self.log('JOB_DONE {} uploaded={} unchanged={} failed={}'.format(job['Name'], uploaded, unchanged, failed))
         return uploaded, unchanged, 0, failed
+
+    def write_snapshot_zip(self, job, entries, hashes, path):
+        source = Path(job['SourcePath'])
+        folder = archive_folder_name(job)
+        with zipfile.ZipFile(str(path), 'w', compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
+            archive.writestr(zipfile.ZipInfo(folder + '/'), b'')
+            for item, directory in entries:
+                relative = item.relative_to(source).as_posix()
+                if directory:
+                    archive.writestr(zipfile.ZipInfo(folder + '/' + relative + '/'), b'')
+                    continue
+                with item.open('rb') as incoming:
+                    before = os.fstat(incoming.fileno())
+                    stamp = time.localtime(before.st_mtime)[:6]
+                    if stamp[0] < 1980 or stamp[0] > 2107:
+                        stamp = (1980, 1, 1, 0, 0, 0)
+                    info = zipfile.ZipInfo(folder + '/' + relative, stamp)
+                    info.compress_type = zipfile.ZIP_DEFLATED
+                    info.file_size = before.st_size
+                    actual = hashlib.sha256()
+                    with archive.open(info, 'w', force_zip64=True) as outgoing:
+                        for block in iter(lambda: incoming.read(1024 * 1024), b''):
+                            outgoing.write(block)
+                            actual.update(block)
+                    after = os.fstat(incoming.fileno())
+                if (before.st_size != after.st_size or before.st_mtime_ns != after.st_mtime_ns
+                        or actual.hexdigest() != hashes[relative]['hash']):
+                    raise SourceChanged('压缩期间文件发生变化：' + relative)
+
+    def next_archive_path(self, job):
+        stem = job['ArchiveNamePrefix'] + '_' + archive_timestamp()
+        number = 1
+        while True:
+            name = stem + ('' if number == 1 else '_{:03d}'.format(number)) + '.zip'
+            remote = job['RemotePath'] + '/' + name
+            if self.stat(remote) is None:
+                return name, remote
+            number += 1
+
+    def sync_archive(self, job, snapshot, entries, signature, state, state_path):
+        source = Path(job['SourcePath'])
+        try:
+            captured = self.record_baseline(job, entries, announce=False)
+            previous_tree = snapshot.get('tree_hash')
+            if previous_tree is None and snapshot.get('initialized'):
+                previous_tree = content_tree(snapshot['files'], snapshot.get('directories', captured['directories']))
+            if snapshot.get('initialized') and previous_tree == captured['tree_hash']:
+                snapshot['directories'] = captured['directories']
+                snapshot['tree_hash'] = captured['tree_hash']
+                self.save_sync_state(state_path, state)
+                return 0, len(captured['files']), 0, 0
+            with tempfile.TemporaryDirectory(prefix='demo-sync-zip-') as directory:
+                zipped = Path(directory) / 'snapshot.zip'
+                self.log('ARCHIVE_START {} 打包整个本地目录。'.format(job['Name']))
+                self.write_snapshot_zip(job, entries, captured['files'], zipped)
+                if directory_signature(source, source_entries(source)) != signature:
+                    raise SourceChanged('打包后目录又发生变化。')
+                self.ensure_directory(job['RemotePath'])
+                name, remote = self.next_archive_path(job)
+                # The naming checks may involve network waits; verify again before PUT.
+                if directory_signature(source, source_entries(source)) != signature:
+                    raise SourceChanged('上传前目录又发生变化。')
+                size = zipped.stat().st_size
+                with zipped.open('rb') as outgoing:
+                    _, headers, _, _ = self.dav('PUT', remote, outgoing,
+                        {'Content-Type': 'application/zip', 'Content-Length': str(size), 'If-None-Match': '*'})
+                verified = self.stat(remote)
+                etag = next((value for key, value in headers.items() if key.lower() == 'etag'), '')
+                if (not verified or verified['directory'] or verified['size'] != size
+                        or (etag and verified['etag'] != etag)):
+                    raise SyncError('压缩包上传后大小或 ETag 验证失败，下轮重试。')
+                for item in captured['files'].values():
+                    item.update({'baseline': False, 'archive': name})
+                snapshot.update({'initialized': True, 'files': captured['files'],
+                                 'directories': captured['directories'], 'tree_hash': captured['tree_hash'],
+                                 'last_archive': name})
+                self.save_sync_state(state_path, state)
+                self.log('ARCHIVE_UPLOADED {} {} files={} bytes={}'.format(job['Name'], name, len(captured['files']), size))
+                return 1, 0, 0, 0
+        except SourceChanged:
+            self.reset_quiet(job, snapshot)
+            self.save_sync_state(state_path, state)
+            return 0, 0, 0, 0
 
     def watch(self):
         self.config = read_config(self.root)
@@ -1109,14 +1310,14 @@ class WebSync:
             print(
                 '1. 网页登录并验证（不上传）\n'
                 '2. 验证已保存会话\n'
-                '3. 手动更新全部启用的任务\n'
+                '3. 手动更新全部启用的任务（立即检查，跳过静默等待）\n'
                 '4. 自动更新（保持窗口开启；Ctrl+C 停止）\n'
                 '5. 设置第一组本地和云盘文件夹\n'
                 '6. 保存账号密码并开启自动重新登录\n'
                 '7. 关闭自动重新登录并清除保存的账号密码\n'
                 '8. 设置 TOTP 密钥（本机自动生成动态码）\n'
                 '9. 清除 TOTP 密钥（改为手动输入）\n'
-                '10. 管理多组任务 / 设置首次同步方式 / 重建基线\n'
+                '10. 管理任务 / 首次同步 / 压缩上传 / 静默等待\n'
                 '0. 返回')
             choice = input('请选择：').strip()
             if choice == '0':
@@ -1129,7 +1330,7 @@ class WebSync:
                     self.check_session()
                     print('会话有效，目标目录可读。')
                 elif choice == '3':
-                    self.once()
+                    self.once(skip_wait=True)
                 elif choice == '4':
                     self.watch()
                 elif choice == '5':
@@ -1157,7 +1358,10 @@ def main():
     group = parser.add_mutually_exclusive_group()
     for action in ('login', 'check', 'once', 'watch', 'menu', 'configure', 'save-login', 'forget-login', 'configure-totp', 'forget-totp', 'manage-jobs'):
         group.add_argument('--' + action, action='store_true')
+    parser.add_argument('--skip-wait', action='store_true', help='与 --once 合用：手动立即检查，跳过本轮静默等待')
     args = parser.parse_args()
+    if args.skip_wait and not args.once:
+        parser.error('--skip-wait 必须与 --once 一起使用。')
     try:
         client = WebSync()
         if args.manage_jobs:
@@ -1179,7 +1383,7 @@ def main():
             client.check_session()
             print('会话有效，目标目录可读。')
         elif args.once:
-            client.once()
+            client.once(skip_wait=args.skip_wait)
         elif args.watch:
             client.watch()
         else:
