@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "TP-Link 自动进入登录页",
+  "version": "1.0.0",
+  "description": "自动完成 tplinkmodem.net 欢迎页、HTTPS 提示及可继续的自签名证书提醒，在登录页停止。",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "storage",
+    "webNavigation",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "http://tplinkmodem.net/*",
+    "https://tplinkmodem.net/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://tplinkmodem.net/*",
+        "https://tplinkmodem.net/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "TP-Link 自动进入登录页",
+    "default_popup": "popup.html"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnxnJiUkvIsC4nEYQxgV+lBrxlM3yH130nHw1l2lhtaKe5ygvCGhQ9a0rZctUf3m6gzwztd/nmISOM8HoOdzYtjK65aihQDTS+1dLWrUSHbYZgAz0UQkJbieCBNJmmj06kHkdfkfJL70rOhZC35nUleYi1cXTfoE/DiOmbWUy6lKXx81c+tX7Q39DIg3GkoIVzUByt9oOlLSPiyNt/DaD9c+2SlQG/amVsn0P9IR/+eBqlGkQUSxVYyt0yGtDwj8t/1KNLmOUYl1OBG+pzvXJpSB/oA2/SVTNwJCLHxBmhgYJxQtKTPy75twV9vj9Ee+mBzVeUEl3QjCPcl65ERM1bQIDAQAB"
+}

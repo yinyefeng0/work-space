@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TP-Link 自动进入登录页</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <h1>TP-Link 自动进入登录页</h1>
+  <p class="domain">tplinkmodem.net · Edge / Chrome</p>
+  <label><input type="checkbox" id="enabled"> 自动点击欢迎页和 OK</label>
+  <label><input type="checkbox" id="autoCertificate"> 自动处理首次证书提醒</label>
+  <p class="note">首次证书提醒需要安装随附的 Windows 本机助手；处理时会切换到路由器标签页。仅处理此域名可继续的自签名证书提醒。</p>
+  <p id="status" role="status">读取状态…</p>
+  <button id="open">打开路由器页面</button>
+  <button id="check">检查本机助手</button>
+  <p id="helper" role="status"></p>
+  <p class="note">安装后请从 HTTP 欢迎页进入；如果已经停在证书提醒页，请点击上方按钮重新进入。</p>
+  <script src="popup.js"></script>
+</body>
+</html>

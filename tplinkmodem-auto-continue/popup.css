@@ -1,0 +1,13 @@
+:root { color-scheme: light; font: 14px/1.6 "Segoe UI", "Microsoft YaHei", sans-serif; color: #193c44; }
+body { width: 320px; padding: 18px; margin: 0; background: #f7fbfc; }
+h1 { font-size: 18px; margin: 0; }
+.domain { margin: 2px 0 18px; color: #587880; }
+label { display: flex; gap: 8px; align-items: center; margin: 12px 0; cursor: pointer; }
+input { accent-color: #167d8e; }
+.note { color: #607880; font-size: 12px; }
+#status { background: #e8f3f5; padding: 10px; border-radius: 6px; overflow-wrap: anywhere; }
+button { width: 100%; padding: 9px; border: 0; border-radius: 6px; background: #167d8e; color: white; cursor: pointer; font: inherit; }
+button:hover { background: #116574; }
+#check { margin-top: 8px; color: #167d8e; background: white; border: 1px solid #a9cdd4; }
+#helper { font-size: 12px; overflow-wrap: anywhere; }
+button:focus-visible, input:focus-visible { outline: 2px solid #167d8e; outline-offset: 3px; }
