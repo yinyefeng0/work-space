@@ -1,0 +1,12 @@
+# Private TLS keys and local certificates
+*.key
+*.pem
+*.crt
+*.cer
+
+# Uploaded user content and local configuration
+files/
+uploads/
+.env
+phpinfo.php
+.local-files/

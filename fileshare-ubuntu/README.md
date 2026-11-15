@@ -15,7 +15,7 @@ Seafile 官方建议至少 2 GB RAM 和双核 CPU。请为 `/opt/fileshare-ubunt
 
 先将整个 `fileshare-ubuntu` 文件夹复制到 Ubuntu 服务器，例如 `/opt/fileshare-ubuntu`。确保 DNS 的 `app.com` 指向服务器，防火墙允许 TCP 80/443，并已安装 Docker Engine 与 Compose 插件。Docker 安装方式请按 [Docker 官方 Ubuntu 安装文档](https://docs.docker.com/engine/install/ubuntu/)操作。
 
-然后在服务器执行：
+然后在服务器执行（root 用户可直接运行；普通用户需有 Docker 权限）：
 
 ```bash
 cd /opt/fileshare-ubuntu

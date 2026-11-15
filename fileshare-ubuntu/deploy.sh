@@ -4,11 +4,6 @@ umask 077
 
 cd "$(dirname "$0")"
 
-if [[ "$(id -u)" -eq 0 ]]; then
-  echo "Run this script as a normal user with Docker access; use sudo only for host setup." >&2
-  exit 1
-fi
-
 if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
   echo "Docker Engine with the Compose plugin is required. Install Docker first; see README.md." >&2
   exit 1
