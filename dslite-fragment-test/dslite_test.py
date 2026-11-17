@@ -289,13 +289,15 @@ def run_receiver(args):
                 record = {"time_utc": datetime.now(timezone.utc).isoformat(),
                           "peer": list(peer), "length": len(data), "sha256": digest,
                           "matches_expected": match}
+                if args.echo:
+                    reply = payload_for(args.reply_size, secrets.token_hex(8)) if args.reply_size else data
+                    sent = sock.sendto(reply, peer)
+                    record.update({"reply_length": len(reply),
+                                   "reply_sha256": sha256(reply), "reply_bytes_sent": sent})
                 line = json.dumps(record, ensure_ascii=False)
                 print(line, flush=True)
                 output.write(line + "\n")
                 output.flush()
-                if args.echo:
-                    reply = payload_for(args.reply_size, secrets.token_hex(8)) if args.reply_size else data
-                    sock.sendto(reply, peer)
     return 1 if mismatches else 0
 
 

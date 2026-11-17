@@ -138,18 +138,18 @@ class FragmentTests(unittest.TestCase):
     def test_receiver_loopback_match_mismatch_and_large_reply(self):
         # Uses only 127.0.0.1 UDP; no raw socket or external traffic.
         data = b"actual-loopback-check"
-        for matches in (True, False):
+        for matches, reply_size in ((True, 1200), (False, 1200), (True, 1472)):
             manifest = self.root / "expected.json"
             manifest.write_text(json.dumps({"expected_payload_length": len(data),
                 "expected_sha256": lab.sha256(data if matches else b"different")}), encoding="utf-8")
             with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
                 probe.bind(("127.0.0.1", 0))
                 listen_port = probe.getsockname()[1]
-            log = self.root / ("recv-" + str(matches) + ".jsonl")
+            log = self.root / ("recv-" + str(matches) + "-" + str(reply_size) + ".jsonl")
             proc = subprocess.Popen([sys.executable, str(Path(lab.__file__)), "receive",
                 "--bind", "127.0.0.1", "--port", str(listen_port), "--count", "1",
                 "--timeout", "5", "--expect", str(manifest), "--log", str(log),
-                "--echo", "--reply-size", "1200"], stdout=subprocess.PIPE,
+                "--echo", "--reply-size", str(reply_size)], stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, universal_newlines=True)
             try:
                 self.assertIn("Listening:", proc.stdout.readline())
@@ -157,11 +157,14 @@ class FragmentTests(unittest.TestCase):
                     sender.settimeout(5)
                     sender.sendto(data, ("127.0.0.1", listen_port))
                     reply, _ = sender.recvfrom(65535)
-                    self.assertEqual(len(reply), 1200)
+                    self.assertEqual(len(reply), reply_size)
                 stdout, stderr = proc.communicate(timeout=10)
                 self.assertEqual(proc.returncode, 0 if matches else 1, stderr + stdout)
                 record = json.loads(log.read_text(encoding="utf-8"))
                 self.assertEqual(record["matches_expected"], matches)
+                self.assertEqual(record["reply_length"], reply_size)
+                self.assertEqual(record["reply_bytes_sent"], reply_size)
+                self.assertEqual(record["reply_sha256"], lab.sha256(reply))
             finally:
                 if proc.poll() is None:
                     proc.kill()
