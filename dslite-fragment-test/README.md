@@ -25,14 +25,14 @@ A 点记录原始报文与顺序，B 点记录真实线上的 IPv6 隧道报文�
 
 | 文件 | 用途 |
 | --- | --- |
-| `dslite_test.py` | `send4`、`send6`、`replay`、`receive` 四个子命令 |
+| `dslite_test.py` | `send4`、`send6`、`replay`、`replay6`、`receive` 五个子命令 |
 | `requirements.txt` | 固定 Scapy 2.6.1，支持 Python 3.7 及以上 |
 | `tests/test_offline.py` | 离线分片、重组、校验和及本机 UDP 校验测试 |
 | [测试用例.md](测试用例.md) | 测试矩阵、判定和取证要求 |
 | [测试记录模板.csv](测试记录模板.csv) | 每次测试的执行记录 |
 | `artifacts/` | 每次运行的 PCAP、JSON 清单和接收日志，已加入 Git 忽略 |
 
-建议在 Linux 测试机上实际发包，Windows 可生成和检查 PCAP；Windows 实际二层发包需要安装 Npcap 并以管理员权限运行。Linux 实际发包需要 root 或相应网络权限。当前发送帧为普通 Ethernet，适合 LAN 发包及 AFTR 的以太网隧道出口；PPPoE/VLAN 注入必须另行适配二层封装或选择已解封装的接口。
+建议在 Linux 测试机上实际发包，Windows 可生成和检查 PCAP；Windows 实际二层发包需要安装 Npcap 并以管理员权限运行。Linux 实际发包需要 root 或相应网络权限。`send4/send6 --send` 和 `replay` 发送普通Ethernet帧。Ubuntu上AFTR与PPPoE服务一体时，新增的 `replay6 --iface pppX --send` 可将生成的IPv6分片送入PPP接口，由内核负责PPP/PPPoE封装；不需要填写MAC或Session ID。`replay6`要求Linux、真实PPP接口和有效拨号会话，不能用于Windows或物理以太网口；步骤见[下行操作指南](外层IPv6下行操作指南.md)。
 
 ```bash
 cd dslite-fragment-test
@@ -168,6 +168,10 @@ sudo tcpdump -i eth0 -s 0 -w wan.pcap 'ip6 and host 2001:db8::1'
 如果 WAN 为 PPPoE/VLAN，抓包接口与过滤条件需按实际封装调整；不能套用以上 Ethernet 例子。硬件卸载/GRO/GSO 可能改变设备本机抓包视图，优先镜像/TAP确认线上报文；必要时按实验环境记录并调整卸载设置。Wireshark 的 Reassembled 只代表分析器重组，应用日志的长度/SHA256才是最终数据证据。
 
 ## 7. 本地检查与限制
+
+接收程序可按 `Ctrl+C` 停止。2026-11-17已修复Windows上无限等待UDP时中断响应延迟的问题：接收套接字每0.2秒返回检查一次，`--timeout 0`仍持续等待；指定 `--timeout N` 时按真实空闲时间退出。单次测试可加 `--count 1 --timeout 30`，收到一个数据报即退出，空闲30秒则返回2。
+
+若旧版本已阻塞，打开另一个PowerShell，用 `Get-NetUDPEndpoint -LocalAddress 192.168.1.2 -LocalPort 40000 | Select-Object LocalAddress,LocalPort,OwningProcess` 查找该监听进程，再用 `Stop-Process -Id <查到的PID>` 停止。Server端则按实际绑定地址和50000端口查询。替换脚本后需要重新启动进程，若使用复制到另一目录的副本，也要同步更新该副本。
 
 ```bash
 .venv/bin/python -m unittest discover -s tests -v

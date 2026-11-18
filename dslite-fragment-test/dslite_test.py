@@ -17,6 +17,7 @@ from scapy.all import (Ether, IP, IPv6, IPv6ExtHdrFragment, PcapReader,
                        Raw, UDP, fragment, fragment6, get_if_hwaddr, rdpcap, sendp, wrpcap)
 
 CASES = ("normal", "reverse", "first-last", "missing", "duplicate")
+RECEIVE_POLL_SECONDS = 0.2
 
 
 def sha256(data):
@@ -99,19 +100,53 @@ def validate_mac(value):
     return value
 
 
+def validate_ppp_interface(iface, packets):
+    if not sys.platform.startswith("linux"):
+        raise ValueError("replay6 --send requires Linux on the AFTR/PPPoE server.")
+    if not re.fullmatch(r"[A-Za-z0-9_.:-]{1,15}", iface):
+        raise ValueError("Invalid Linux interface name.")
+    base = Path("/sys/class/net") / iface
+    if int((base / "type").read_text().strip()) != 512:  # ARPHRD_PPP
+        raise ValueError("replay6 requires a PPP interface (for example ppp0); use replay for Ethernet.")
+    mtu = int((base / "mtu").read_text().strip())
+    if any(len(bytes(packet)) > mtu for packet in packets):
+        raise ValueError("Generated IPv6 fragment exceeds the PPP MTU; reduce send6 --fragment-size.")
+    return mtu
+
+
+def send_scheduled(frames, schedule, send_one, metadata):
+    deadline = time.monotonic()
+    for frame, offset in zip(frames, schedule):
+        time.sleep(max(0, deadline + offset - time.monotonic()))
+        send_one(frame)
+        metadata["frames_sent"] += 1
+
+
 def transmit(args, frames, schedule, metadata, save_manifest):
     metadata["execution"] = "sending"
     metadata["frames_sent"] = 0
     metadata["send_started_utc"] = datetime.now(timezone.utc).isoformat()
     save_manifest()
     try:
-        from scapy.all import conf
-        with conf.L2socket(iface=args.iface) as sock:
-            deadline = time.monotonic()
-            for frame, offset in zip(frames, schedule):
-                time.sleep(max(0, deadline + offset - time.monotonic()))
-                sendp(frame, socket=sock, verbose=False)
-                metadata["frames_sent"] += 1
+        if args.command == "replay6":
+            metadata["ppp_mtu"] = validate_ppp_interface(args.iface, frames)
+            # Cooked device-level packets start with IPv6. The PPP driver adds
+            # PPP/PPPoE. Avoid LOCAL_OUT IPv6 defrag rewriting our fragment order.
+            family = getattr(socket, "AF_PACKET", 17)  # Linux AF_PACKET
+            with socket.socket(family, socket.SOCK_DGRAM, socket.htons(0x86DD)) as sock:
+                sock.bind((args.iface, 0x86DD))
+
+                def send_ipv6(packet):
+                    raw = bytes(packet)
+                    if sock.send(raw) != len(raw):
+                        raise OSError("Incomplete IPv6 packet write.")
+
+                send_scheduled(frames, schedule, send_ipv6, metadata)
+        else:
+            from scapy.all import conf
+            with conf.L2socket(iface=args.iface) as sock:
+                send_scheduled(frames, schedule,
+                               lambda frame: sendp(frame, socket=sock, verbose=False), metadata)
         metadata["execution"] = "sent"
     except BaseException:
         metadata["execution"] = "interrupted_or_failed"
@@ -200,20 +235,37 @@ def replay_run(args):
         if not math.isfinite(offset) or offset < previous:
             raise ValueError("Invalid replay schedule.")
         previous = offset
-    src_mac = validate_mac(args.src_mac or get_if_hwaddr(args.iface)) if args.send else args.src_mac
-    dst_mac = validate_mac(args.dst_mac)
-    for frame in frames:
-        if not isinstance(frame, Ether):
-            raise ValueError("Replay requires Ethernet frames.")
-        frame.dst = dst_mac
-        if src_mac:
-            frame.src = src_mac
+    ppp = args.command == "replay6"
+    if ppp:
+        if metadata.get("command") != "send6":
+            raise ValueError("replay6 requires a send6-generated manifest.")
+        packets = []
+        for frame in frames:
+            if IPv6 not in frame or IPv6ExtHdrFragment not in frame:
+                raise ValueError("replay6 requires outer IPv6 fragments.")
+            packets.append(IPv6(bytes(frame[IPv6])))
+        frames = packets
+    else:
+        src_mac = validate_mac(args.src_mac or get_if_hwaddr(args.iface)) if args.send else args.src_mac
+        dst_mac = validate_mac(args.dst_mac)
+        for frame in frames:
+            if not isinstance(frame, Ether):
+                raise ValueError("Replay requires Ethernet frames.")
+            frame.dst = dst_mac
+            if src_mac:
+                frame.src = src_mac
     if not args.send:
         print("Validated replay:", len(frames), "frames. Add --send to transmit.")
         return
     metadata["replay_of"] = str(manifest)
-    metadata["src_mac"] = src_mac
-    metadata["dst_mac"] = dst_mac
+    metadata["transport"] = "ppp-ipv6-cooked" if ppp else "ethernet"
+    metadata["iface"] = args.iface
+    if ppp:
+        metadata.pop("src_mac", None)
+        metadata.pop("dst_mac", None)
+    else:
+        metadata["src_mac"] = src_mac
+        metadata["dst_mac"] = dst_mac
     journal = manifest.with_name(manifest.stem + "-replay-" + secrets.token_hex(4) + ".json")
 
     def save_journal():
@@ -266,18 +318,27 @@ def run_receiver(args):
     received = 0
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
         sock.bind((args.bind, args.port))
-        if args.timeout:
-            sock.settimeout(args.timeout)
         if args.peer:
             sock.sendto(b"DSLITE-PRIME", (args.peer, args.peer_port))
         print("Listening:", sock.getsockname(), "Log:", log, flush=True)
         with log.open("a", encoding="utf-8") as output:
+            idle_since = time.monotonic()
             while not args.count or received < args.count:
+                # Windows can defer Ctrl+C while recvfrom blocks indefinitely.
+                # Poll quietly so Python handles signals without ending the session.
+                wait = RECEIVE_POLL_SECONDS
+                if args.timeout:
+                    remaining = args.timeout - (time.monotonic() - idle_since)
+                    if remaining <= 0:
+                        print("Receive timeout. Compare log and captures before judging.", flush=True)
+                        return 2
+                    wait = min(wait, remaining)
+                sock.settimeout(wait)
                 try:
                     data, peer = sock.recvfrom(65535)
                 except socket.timeout:
-                    print("Receive timeout. Compare log and captures before judging.", flush=True)
-                    return 2
+                    continue
+                idle_since = time.monotonic()
                 received += 1
                 digest = sha256(data)
                 match = None if expected is None else (
@@ -342,6 +403,10 @@ def main(argv=None):
     replay.add_argument("--dst-mac", required=True)
     replay.add_argument("--src-mac")
     replay.add_argument("--send", action="store_true")
+    replay6 = commands.add_parser("replay6", help="Linux PPP: replay IPv6 fragments through a PPP interface")
+    replay6.add_argument("--manifest", required=True)
+    replay6.add_argument("--iface", required=True, help="PPP interface toward this B4, e.g. ppp0")
+    replay6.add_argument("--send", action="store_true")
     receiver = commands.add_parser("receive")
     receiver.add_argument("--bind", default="0.0.0.0")
     receiver.add_argument("--port", type=port, default=50000)
@@ -362,7 +427,7 @@ def main(argv=None):
             if not 0 <= args.reply_size <= 65507 or (args.reply_size and not args.echo):
                 raise ValueError("reply-size must be 0..65507 and requires --echo.")
             return run_receiver(args)
-        if args.command == "replay":
+        if args.command in ("replay", "replay6"):
             replay_run(args)
             return 0
         run_sender(args)
@@ -375,4 +440,5 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except KeyboardInterrupt:
+        print("\nStopped by keyboard interrupt.", file=sys.stderr, flush=True)
         sys.exit(130)
