@@ -1,0 +1,12 @@
+[Unit]
+Description=Reconcile Dibbler DHCPv6 listeners with PPP interfaces
+After=docker.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/ipv6-watch-dibbler
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

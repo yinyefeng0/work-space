@@ -1,0 +1,4 @@
+#!/bin/sh
+# Run the same CLI from the Ubuntu host.
+command -v docker >/dev/null 2>&1 || { echo '失败  找不到 Docker 命令。' >&2; exit 1; }
+exec docker exec --user 0 ubuntu22 /usr/local/bin/ipv6 "$@"

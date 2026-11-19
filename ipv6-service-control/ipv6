@@ -1,0 +1,484 @@
+#!/usr/bin/python3
+"""Manage the network lab daemons in ubuntu22."""
+
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import re
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+
+os.environ["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+START_ORDER = ("bind9", "aftr", "dibbler", "radvd", "dnsmasq", "pppoe")
+PROGRAMS = {
+    "pppoe": "pppoe-server", "dibbler": "dibbler-server", "radvd": "radvd",
+    "bind9": "named", "aftr": "aftr", "dnsmasq": "dnsmasq",
+}
+HOOK = "/etc/ppp/ppp-dibbler-sync.sh"
+LOCK = "/run/ppp-ipv6-dibbler.lock"
+STATE = Path("/var/lib/ipv6-service-control")
+DIBBLER_REPAIR_PENDING = STATE / "dibbler.repair-pending"
+LOG = Path("/var/log/ipv6-service-control.log")
+AFTR_CONFIG = Path("/etc/aftr/conf/aftr.conf")
+AFTR = (
+    "/etc/aftr/aftr", "-d", "aftr0", "-c", str(AFTR_CONFIG),
+    "-s", "/etc/aftr/conf/aftr-script.linux",
+)
+DIBBLER_CONFIGS = (Path("/etc/dibbler/server.ppp.conf"), Path("/etc/dibbler/server.conf"))
+AFTR_OPTION = re.compile(
+    rb"^([ \t]*)((?:(?:#+|//)[ \t]*)*)(option[ \t]+aftr(?=[ \t]))",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def output(*args):
+    return subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          errors="replace", timeout=5)
+
+
+def execute(*args, env=None):
+    with LOG.open("a+", errors="replace") as log:
+        print(f"{time.strftime('%F %T')} {' '.join(args)}", file=log, flush=True)
+        offset = log.tell()
+        outcome = subprocess.run(args, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
+                                 env=env, timeout=22)
+        if outcome.returncode:
+            log.seek(offset)
+            lines = log.read(8192).strip().splitlines()
+            reason = f" · {lines[-1][:180]}" if lines else ""
+            logfile = "/var/log/ppp-dibbler-sync.log" if args[0] == HOOK else LOG
+            raise RuntimeError(f"{Path(args[0]).name} 返回 {outcome.returncode}{reason}，详见 {logfile}")
+
+
+def processes(name):
+    """Return PID and parent PID, excluding zombies and other program names."""
+    result = {}
+    for proc in Path("/proc").iterdir():
+        if not proc.name.isdigit():
+            continue
+        try:
+            stat = (proc / "stat").read_text()
+            start, fields = stat.rsplit(")", 1)
+            state, parent, *_ = fields.split()
+        except (OSError, ValueError):
+            continue
+        if start.split("(", 1)[1] == name and state not in ("Z", "X"):
+            result[int(proc.name)] = int(parent)
+    return result
+
+
+def wanted_dibbler_interfaces():
+    interfaces = {"wan"}
+    for line in output("ip", "-6", "-o", "addr", "show", "scope", "link").stdout.splitlines():
+        fields = line.split()
+        if len(fields) > 3 and re.fullmatch(r"ppp[0-9]+", fields[1]):
+            interfaces.add(fields[1])
+    return interfaces
+
+
+def bind9_listeners(pid):
+    sockets = output("ss", "-H", "-lntup")
+    if sockets.returncode:
+        raise RuntimeError("无法读取监听地址 · " + sockets.stdout.strip())
+    owner = re.compile(rf'\("named",pid={pid},')
+    listeners = set()
+    for line in sockets.stdout.splitlines():
+        fields = line.split(maxsplit=6)
+        if len(fields) == 7 and owner.search(fields[6]):
+            address, port = fields[4].rsplit(":", 1)
+            listeners.add((fields[0].upper(), address, int(port)))
+    return listeners
+
+
+def bind9_listener_rows(listeners):
+    by_endpoint = {}
+    for protocol, address, port in listeners:
+        by_endpoint.setdefault((address, port), set()).add(protocol)
+    by_group = {}
+    for (address, port), protocols in sorted(by_endpoint.items()):
+        transport = "/".join(sorted(protocols, reverse=True))
+        by_group.setdefault((port, address.startswith("["), transport), []).append(f"{address}:{port}")
+    for (_, _, transport), endpoints in sorted(by_group.items()):
+        yield f"监听 {transport}  " + "  ".join(endpoints)
+
+
+def aftr_config_rows(path):
+    endpoints = []
+    pools = []
+    bindings = []
+    for number, line in enumerate(path.read_text().splitlines(), start=1):
+        fields = line.split()
+        if fields[:2] == ["address", "endpoint"] and len(fields) == 3:
+            endpoints.append(fields[2])
+        elif fields[:1] == ["pool"] and len(fields) in (2, 4):
+            pools.append(" ".join(fields[1:]))
+        elif fields[:1] == ["nat"] and len(fields) == 7:
+            _, b4, protocol, inside, inside_port, outside, outside_port = fields
+            bindings.append(f"{protocol.upper()} {outside}:{outside_port} ↔ {inside}:{inside_port} · B4 {b4}")
+        elif fields[:2] == ["address", "endpoint"] or fields[:1] in (["pool"], ["nat"]):
+            raise ValueError(f"{path.name} 第 {number} 行格式有误")
+    return [
+        f"address endpoint  {', '.join(endpoints) or '未配置'}",
+        f"NAT 池（pool）  {', '.join(pools) or '未配置'}",
+        *(f"静态 NAT  {binding}" for binding in bindings or ("未配置",)),
+    ]
+
+
+def state(service, details=None):
+    pids = processes(PROGRAMS[service])
+    if not pids:
+        return "已停止", ""
+    roots = sorted(pid for pid, ppid in pids.items() if ppid not in pids)
+    if len(roots) != 1:
+        return "异常", "有 {} 个实例，PID {}".format(len(roots), ", ".join(map(str, roots)))
+    detail = f"PID {roots[0]}"
+    if service == "pppoe":
+        count = sum(parent == roots[0] for parent in processes("pppd").values())
+        detail += f" · {count} 条拨号会话"
+    elif service == "dibbler":
+        sockets = output("ss", "-H", "-6", "-lunp", "sport = :547")
+        if sockets.returncode:
+            return "异常", "无法读取 UDP 547 监听"
+        interfaces = set()
+        for line in sockets.stdout.splitlines():
+            if "dibbler-server" in line:
+                interfaces.update(re.findall(r"%([^ :]+):547\b", line))
+        wanted = wanted_dibbler_interfaces()
+        if wanted - interfaces:
+            return "异常", "UDP 547 缺少监听 " + ", ".join(sorted(wanted - interfaces))
+        if interfaces - wanted:
+            return "异常", "UDP 547 有过期监听 " + ", ".join(sorted(interfaces - wanted))
+        detail += " · UDP 547"
+    elif service == "bind9":
+        listeners = bind9_listeners(roots[0])
+        if details is not None:
+            details.extend(bind9_listener_rows(listeners))
+        check = output("rndc", "status")
+        if check.returncode or not any(protocol == "UDP" and port == 53 for protocol, _, port in listeners):
+            return "异常", "rndc 无响应或 UDP 53 未监听"
+        detail += " · DNS 53"
+    elif service == "dnsmasq":
+        sockets = output("ss", "-H", "-4", "-lunp", "sport = :67")
+        if not any(
+            re.search(r"\S+%wan:67\s", line) and f"pid={roots[0]}," in line
+            for line in sockets.stdout.splitlines()
+        ):
+            return "异常", "wan 上未监听 DHCPv4 UDP 67"
+        detail += " · DHCPv4 UDP 67 (wan)"
+    elif service == "aftr":
+        link = output("ip", "-o", "link", "show", "dev", "aftr0")
+        if not re.search(r"<[^>]*\bUP\b", link.stdout):
+            return "异常", "aftr0 未启用"
+        detail += " · aftr0"
+    return "运行中", detail
+
+
+def wait_for(predicate):
+    deadline = time.monotonic() + 12
+    while not predicate():
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(0.25)
+    return True
+
+
+def marker(service):
+    return STATE / (service + ".disabled")
+
+
+def prepare(service):
+    execute(HOOK, env=dict(os.environ, PPP_DIBBLER_SYNC_LOCKED="1", IPV6_SYNC_PREPARE=service))
+
+
+def atomic_config_write(path, data, metadata):
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", delete=False) as handle:
+        temporary = Path(handle.name)
+        try:
+            handle.write(data)
+            handle.flush()
+            os.fchown(handle.fileno(), metadata.st_uid, metadata.st_gid)
+            os.fchmod(handle.fileno(), stat.S_IMODE(metadata.st_mode))
+            os.replace(temporary, path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def sync_aftr_option(enabled):
+    def toggle(match):
+        indent, comment, option = match.groups()
+        if enabled:
+            return indent + option
+        return match[0] if comment else indent + b"# " + option
+
+    changes = []
+    for path in DIBBLER_CONFIGS:
+        original = path.read_bytes()
+        updated, count = AFTR_OPTION.subn(toggle, original)
+        if not count:
+            raise RuntimeError(f"{path} 缺少 option aftr，请检查配置")
+        if updated != original:
+            changes.append((path, original, updated, path.stat()))
+
+    written = []
+    try:
+        for path, original, updated, metadata in changes:
+            atomic_config_write(path, updated, metadata)
+            written.append((path, original, metadata))
+    except OSError:
+        for path, original, metadata in reversed(written):
+            atomic_config_write(path, original, metadata)
+        raise
+
+    if changes and processes(PROGRAMS["dibbler"]):
+        try:
+            stop("dibbler", manual=False)
+            start("dibbler", manual=False)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            raise RuntimeError(f"已更新两份 AFTR-Name 配置，但 Dibbler 重启失败：{exc}") from exc
+    return "DHCPv6 AFTR-Name " + ("已启用" if enabled else "已禁用")
+
+
+def preflight(service):
+    if service == "bind9":
+        execute("named-checkconf")
+    elif service == "dnsmasq":
+        execute("dnsmasq", "--test")
+    elif service == "aftr":
+        execute(AFTR[0], "-t", *AFTR[1:])
+    elif service == "radvd":
+        execute("radvd", "--configtest", "-C", "/etc/radvd.conf")
+    elif service == "pppoe":
+        check = output("ip", "link", "show", "dev", "wan")
+        if check.returncode:
+            raise RuntimeError("找不到 PPPoE 接口 wan")
+
+
+def start(service, manual=True):
+    if processes(PROGRAMS[service]):
+        current, detail = state(service)
+        if current != "运行中":
+            raise RuntimeError(detail + "，可使用 restart")
+        if manual and service in ("dibbler", "radvd"):
+            marker(service).unlink(missing_ok=True)
+        return "已在运行"
+
+    if service == "dibbler":
+        prepare(service)
+        Path("/var/lib/dibbler/server.pid").unlink(missing_ok=True)
+        execute("dibbler-server", "start")
+    elif service == "radvd":
+        prepare(service)
+        execute("radvd", "--configtest", "-C", "/etc/radvd.conf")
+        Path("/run/radvd").mkdir(exist_ok=True)
+        Path("/run/radvd/radvd.pid").unlink(missing_ok=True)
+        execute("radvd", "-C", "/etc/radvd.conf", "-u", "radvd", "-p", "/run/radvd/radvd.pid")
+    elif service == "pppoe":
+        execute("pppoe-server", "-I", "wan", "-L", "31.0.0.20", "-R", "31.0.0.30")
+    elif service == "bind9":
+        execute("named")
+        if not wait_for(lambda: state(service)[0] == "运行中"):
+            raise RuntimeError("BIND9 启动后 DNS 53 或 rndc 未就绪")
+        execute("/usr/local/sbin/ppp-dns-addresses.sh")
+    elif service == "aftr":
+        execute(*AFTR)
+    elif service == "dnsmasq":
+        execute("dnsmasq")
+
+    if not wait_for(lambda: state(service)[0] == "运行中"):
+        current, detail = state(service)
+        raise RuntimeError(f"启动后未就绪（{detail or current}），详见 {LOG}")
+    if manual and service in ("dibbler", "radvd"):
+        marker(service).unlink(missing_ok=True)
+    return "已启动"
+
+
+def stop(service, manual=True):
+    if manual and service in ("dibbler", "radvd"):
+        marker(service).touch()
+        if service == "dibbler":
+            DIBBLER_REPAIR_PENDING.unlink(missing_ok=True)
+    name = PROGRAMS[service]
+    pids = processes(name)
+    if not pids:
+        return "已处于停止状态"
+    sessions = {pid for pid, parent in processes("pppd").items() if parent in pids} if service == "pppoe" else set()
+    # Signal only the checked daemon process. radvd parents clean up their workers.
+    for pid, parent in pids.items():
+        if parent not in pids:
+            try:
+                fd = os.pidfd_open(pid)
+                try:
+                    if pid in processes(name):
+                        signal.pidfd_send_signal(fd, signal.SIGTERM)
+                finally:
+                    os.close(fd)
+            except ProcessLookupError:
+                continue
+    if not wait_for(lambda: not processes(name) and not sessions.intersection(processes("pppd"))):
+        raise RuntimeError(f"停止超时，仍有 {name} 进程或拨号会话")
+    if service == "dibbler":
+        Path("/var/lib/dibbler/server.pid").unlink(missing_ok=True)
+    return "已停止"
+
+
+def change(service, action):
+    if action in ("start", "restart") and (action == "restart" or not processes(PROGRAMS[service])):
+        preflight(service)
+    if action in ("stop", "restart"):
+        message = stop(service)
+    if action in ("start", "restart"):
+        try:
+            message = start(service)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            if service == "aftr" and action == "restart" and not processes(PROGRAMS["aftr"]):
+                try:
+                    sync_aftr_option(False)
+                except (OSError, RuntimeError, subprocess.SubprocessError) as sync_error:
+                    raise RuntimeError(f"{exc}；禁用 DHCPv6 AFTR-Name 失败：{sync_error}") from exc
+            raise
+    if action == "restart":
+        message = "已重启"
+    if service == "aftr":
+        message += " · " + sync_aftr_option(action != "stop")
+    return message
+
+
+def row(service, label, detail=""):
+    print(f"{service:<8} {label}" + (f"  {detail}" if detail else ""), flush=True)
+
+
+def summary(services, results=None, *, expanded=False):
+    bad = False
+    for service in services:
+        details = [] if expanded else None
+        try:
+            current, detail = state(service, details)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            current, detail = "异常", str(exc)
+        if results and service in results:
+            detail = " · ".join(filter(None, (results[service], detail)))
+        row(service, current, detail)
+        bad |= current == "异常"
+        if expanded and service == "aftr":
+            try:
+                details.extend(aftr_config_rows(AFTR_CONFIG))
+            except (OSError, ValueError) as exc:
+                details.append(f"无法读取 AFTR 配置 · {exc}")
+                bad = True
+        for line in details or ():
+            print(f"         {line}", flush=True)
+    return int(bad)
+
+
+def reconcile_dibbler():
+    # Only recover missing processes if a previous repair initiated the stop.
+    with open(LOCK, "a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 0
+        if marker("dibbler").exists():
+            return 0
+        current, detail = state("dibbler")
+        if current == "运行中":
+            DIBBLER_REPAIR_PENDING.unlink(missing_ok=True)
+            return 0
+        mismatch = current == "异常" and detail.startswith("UDP 547")
+        retry = current == "已停止" and DIBBLER_REPAIR_PENDING.exists()
+        if not (mismatch or retry):
+            return 0
+        STATE.mkdir(mode=0o700, exist_ok=True)
+        DIBBLER_REPAIR_PENDING.touch()
+        print(f"dibbler  {detail or '上一次同步未完成'}，正在同步接口", flush=True)
+        if mismatch:
+            stop("dibbler", manual=False)
+        start("dibbler", manual=False)
+        DIBBLER_REPAIR_PENDING.unlink(missing_ok=True)
+        return summary(("dibbler",))
+
+
+def main():
+    if os.geteuid() == 0 and sys.argv[1:] == ["--reconcile-dibbler"]:
+        return reconcile_dibbler()
+    if sys.argv[1:2] == ["clients"]:
+        if os.geteuid() and sys.argv[2:] not in (["-h"], ["--help"]):
+            print("失败  请用 root 或 sudo 运行 ipv6。", file=sys.stderr)
+            return 1
+        sys.path.insert(0, "/usr/local/lib/ipv6-service-control")
+        from ipv6_clients import report
+        return report(sys.argv[2:], processes)
+    targets = ("all", *PROGRAMS)
+    parser = argparse.ArgumentParser(
+        prog="ipv6", description="管理 ubuntu22 中的样机拨号服务。",
+        usage=f"ipv6 {{{'|'.join(targets)}}} {{restart|stop|start|status}}",
+        epilog="示例  ipv6 all status    ipv6 dnsmasq restart\n"
+               "客户端  ipv6 clients [MAC]\n"
+               "停止或重启 PPPoE 会断开拨号会话，重启 AFTR 会中断现有 DS-Lite NAT 连接。",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("service", choices=targets, help="服务名或 all")
+    parser.add_argument("action", choices=("restart", "stop", "start", "status"), help="操作")
+    args = parser.parse_args()
+    services = START_ORDER if args.service == "all" else (args.service,)
+    if os.geteuid():
+        print("失败  请用 root 或 sudo 运行 ipv6。", file=sys.stderr)
+        return 1
+    print(f"ipv6 {args.service} {args.action}", flush=True)
+    if args.action == "status":
+        return summary(services, expanded=True)
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    with open(LOCK, "a") as lock:
+        deadline = time.monotonic() + 45
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    print("失败  等待 PPP 服务同步超时，请稍后重试。", file=sys.stderr)
+                    return 1
+                time.sleep(0.25)
+        failed = set()
+        results = {}
+
+        def perform(order, action):
+            for service in order:
+                if service in failed:
+                    continue
+                try:
+                    message = change(service, action)
+                    if args.action == "restart" and action == "start":
+                        message = message.replace("已启动", "已重启", 1)
+                    if message != "已停止":
+                        results[service] = message
+                except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                    failed.add(service)
+                    row(service, "失败", str(exc))
+
+        if args.action == "restart" and args.service == "all":
+            # Starting prerequisite services before accepting new PPPoE sessions
+            # avoids racing freshly negotiated sessions against stopped services.
+            for service in services:
+                try:
+                    preflight(service)
+                except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+                    row(service, "失败", str(exc))
+                    return summary(services) or 1
+            perform(reversed(services), "stop")
+            perform(services, "start")
+        else:
+            perform(reversed(services) if args.action == "stop" else services, args.action)
+        return summary(services, results) or int(bool(failed))
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+        print(f"失败  {error}", file=sys.stderr)
+        sys.exit(1)
