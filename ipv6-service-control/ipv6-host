@@ -1,4 +1,11 @@
 #!/bin/sh
 # Run the same CLI from the Ubuntu host.
 command -v docker >/dev/null 2>&1 || { echo '失败  找不到 Docker 命令。' >&2; exit 1; }
-exec docker exec --user 0 ubuntu22 /usr/local/bin/ipv6 "$@"
+IPV6_CONTROL_CONTAINER=accel-ppp-lab
+if [ -r /etc/default/ipv6-service-control ]; then
+    . /etc/default/ipv6-service-control
+fi
+if [ "${1:-}" = --reconcile-dibbler ]; then
+    [ "$(docker inspect --format '{{.State.Running}}' "$IPV6_CONTROL_CONTAINER" 2>/dev/null)" = true ] || exit 0
+fi
+exec docker exec --user 0 "$IPV6_CONTROL_CONTAINER" /usr/local/bin/ipv6 "$@"

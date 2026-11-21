@@ -1,0 +1,13 @@
+[Unit]
+Description=Collect PPPoE Host-Uniq models and DHCPv6 Vendor Class
+After=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/ipv6-watch-dhcpv6-models
+Restart=always
+RestartSec=10s
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,21 @@
+FROM ubuntu:22.04 AS build
+ENV DEBIAN_FRONTEND=noninteractive
+RUN printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d && chmod +x /usr/sbin/policy-rc.d
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential cmake libssl-dev libpcre2-dev
+RUN apt-get install -y --no-install-recommends python3
+COPY accel-ppp-1.14.0.tar.gz /tmp/source.tar.gz
+COPY patch-accel.py /tmp/patch-accel.py
+RUN mkdir /src && tar -xzf /tmp/source.tar.gz --strip-components=1 -C /src && \
+    python3 /tmp/patch-accel.py /src && \
+    cmake -S /src -B /build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DLIB_SUFFIX= \
+      -DBUILD_IPOE_DRIVER=FALSE -DBUILD_VLAN_MON_DRIVER=FALSE -DBUILD_PPTP_DRIVER=FALSE && \
+    cmake --build /build -j1 && DESTDIR=/out cmake --install /build
+
+FROM ubuntu22-network-sync:20261121
+COPY --from=build /out/ /
+COPY production.conf /etc/accel-ppp/production.conf
+COPY host-services.sh /usr/local/sbin/start-network-lab
+COPY prepare-accel.py /usr/local/sbin/prepare-accel
+RUN chmod 0755 /usr/local/sbin/start-network-lab /usr/local/sbin/prepare-accel
+ENV LAB_ACCESS=accel
+ENTRYPOINT ["/usr/local/sbin/start-network-lab"]

@@ -1,8 +1,6 @@
 #!/bin/sh
 # Periodically verify that Dibbler follows PPP interfaces even without a down hook.
 while :; do
-    if [ "$(/usr/bin/docker inspect --format '{{.State.Running}}' ubuntu22 2>/dev/null)" = true ]; then
-        /usr/bin/docker exec --user 0 ubuntu22 /usr/local/bin/ipv6 --reconcile-dibbler
-    fi
+    /usr/local/bin/ipv6 --reconcile-dibbler
     sleep 15
 done

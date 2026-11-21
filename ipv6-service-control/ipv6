@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Manage the network lab daemons in ubuntu22."""
+"""Manage the network lab daemons in the local container."""
 
 import argparse
 import fcntl
@@ -15,8 +15,11 @@ import time
 
 os.environ["PATH"] = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 START_ORDER = ("bind9", "aftr", "dibbler", "radvd", "dnsmasq", "pppoe")
+ACCEL_CONFIG = Path("/etc/accel-ppp/production.conf")
+NATIVE_ACCEL = ACCEL_CONFIG.exists()
 PROGRAMS = {
-    "pppoe": "pppoe-server", "dibbler": "dibbler-server", "radvd": "radvd",
+    "pppoe": "accel-pppd" if NATIVE_ACCEL else "pppoe-server",
+    "dibbler": "dibbler-server", "radvd": "radvd",
     "bind9": "named", "aftr": "aftr", "dnsmasq": "dnsmasq",
 }
 HOOK = "/etc/ppp/ppp-dibbler-sync.sh"
@@ -74,6 +77,8 @@ def processes(name):
 
 def wanted_dibbler_interfaces():
     interfaces = {"wan"}
+    if NATIVE_ACCEL:
+        return interfaces
     for line in output("ip", "-6", "-o", "addr", "show", "scope", "link").stdout.splitlines():
         fields = line.split()
         if len(fields) > 3 and re.fullmatch(r"ppp[0-9]+", fields[1]):
@@ -138,7 +143,15 @@ def state(service, details=None):
         return "异常", "有 {} 个实例，PID {}".format(len(roots), ", ".join(map(str, roots)))
     detail = f"PID {roots[0]}"
     if service == "pppoe":
-        count = sum(parent == roots[0] for parent in processes("pppd").values())
+        if NATIVE_ACCEL:
+            cli = output("accel-cmd", "show", "sessions", "ifname,type,state")
+            if cli.returncode or "ifname" not in cli.stdout:
+                return "异常", "accel-cmd 无响应"
+            count = sum(bool(re.fullmatch(r"\s*ppp\d+\s*\|\s*pppoe\s*\|\s*active\s*", line))
+                        for line in cli.stdout.splitlines())
+            detail += " · accel-ppp"
+        else:
+            count = sum(parent == roots[0] for parent in processes("pppd").values())
         detail += f" · {count} 条拨号会话"
     elif service == "dibbler":
         sockets = output("ss", "-H", "-6", "-lunp", "sport = :547")
@@ -192,7 +205,10 @@ def marker(service):
 
 
 def prepare(service):
-    execute(HOOK, env=dict(os.environ, PPP_DIBBLER_SYNC_LOCKED="1", IPV6_SYNC_PREPARE=service))
+    if NATIVE_ACCEL:
+        execute("/usr/local/sbin/prepare-accel")
+    else:
+        execute(HOOK, env=dict(os.environ, PPP_DIBBLER_SYNC_LOCKED="1", IPV6_SYNC_PREPARE=service))
 
 
 def atomic_config_write(path, data, metadata):
@@ -240,6 +256,20 @@ def sync_aftr_option(enabled):
             start("dibbler", manual=False)
         except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
             raise RuntimeError(f"已更新两份 AFTR-Name 配置，但 Dibbler 重启失败：{exc}") from exc
+    if NATIVE_ACCEL:
+        original = ACCEL_CONFIG.read_bytes()
+        value = b"aftr-gw=aftr.fortest6.com" if enabled else b"# aftr-gw=aftr.fortest6.com"
+        updated, count = re.subn(rb"(?m)^#?\s*aftr-gw=[^\n]*$", value, original)
+        if count != 1:
+            raise RuntimeError("accel-ppp 的 AFTR-Name 配置不明确")
+        if updated != original:
+            metadata = ACCEL_CONFIG.stat()
+            atomic_config_write(ACCEL_CONFIG, updated, metadata)
+            if processes("accel-pppd"):
+                reply = output("accel-cmd", "reload")
+                if reply.returncode or reply.stdout.strip():
+                    atomic_config_write(ACCEL_CONFIG, original, metadata)
+                    raise RuntimeError("accel-ppp 的 AFTR-Name 重载失败：" + reply.stdout.strip())
     return "DHCPv6 AFTR-Name " + ("已启用" if enabled else "已禁用")
 
 
@@ -278,7 +308,11 @@ def start(service, manual=True):
         Path("/run/radvd/radvd.pid").unlink(missing_ok=True)
         execute("radvd", "-C", "/etc/radvd.conf", "-u", "radvd", "-p", "/run/radvd/radvd.pid")
     elif service == "pppoe":
-        execute("pppoe-server", "-I", "wan", "-L", "31.0.0.20", "-R", "31.0.0.30")
+        if NATIVE_ACCEL:
+            execute("/usr/local/sbin/prepare-accel")
+            execute("accel-pppd", "-d", "-c", str(ACCEL_CONFIG))
+        else:
+            execute("pppoe-server", "-I", "wan", "-L", "31.0.0.20", "-R", "31.0.0.30")
     elif service == "bind9":
         execute("named")
         if not wait_for(lambda: state(service)[0] == "运行中"):
@@ -414,10 +448,10 @@ def main():
         return report(sys.argv[2:], processes)
     targets = ("all", *PROGRAMS)
     parser = argparse.ArgumentParser(
-        prog="ipv6", description="管理 ubuntu22 中的样机拨号服务。",
+        prog="ipv6", description="管理当前容器中的样机拨号服务。",
         usage=f"ipv6 {{{'|'.join(targets)}}} {{restart|stop|start|status}}",
         epilog="示例  ipv6 all status    ipv6 dnsmasq restart\n"
-               "客户端  ipv6 clients [MAC]\n"
+               "客户端  ipv6 clients [MAC] [--detail]\n"
                "停止或重启 PPPoE 会断开拨号会话，重启 AFTR 会中断现有 DS-Lite NAT 连接。",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

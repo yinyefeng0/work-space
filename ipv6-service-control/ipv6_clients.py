@@ -1,21 +1,27 @@
-"""Read-only client inventory for the ubuntu22 network lab."""
+"""Read-only client inventory for the network lab."""
 
 import argparse
 from collections import defaultdict
+from configparser import ConfigParser
 from datetime import datetime, timedelta, timezone
 import ipaddress
 import json
 import os
+from operator import itemgetter
 from pathlib import Path
 import re
 import shlex
 import subprocess
 import time
+from unicodedata import east_asian_width, combining
 import xml.etree.ElementTree as ET
 
 MAC = r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}"
 LOCAL_TZ = timezone(timedelta(hours=8))
 UNKNOWN = "未知"
+ACCEL_CONFIG = Path("/etc/accel-ppp/production.conf")
+VENDOR_DB = Path("/var/lib/ipv6-service-control/dhcpv6-vendor-classes.json")
+HOST_UNIQ_DB = Path("/var/lib/ipv6-service-control/pppoe-host-uniq-models.json")
 
 
 def read(path):
@@ -99,6 +105,41 @@ def ppp_sessions(links, rotation, monotonic):
             "misses": opts.get("lcp-echo-failure", ["0"])[-1],
             "maxconnect": opts.get("maxconnect", ["0"])[-1],
             "idle": opts.get("idle", ["0"])[-1],
+        }
+    return sessions
+
+
+def accel_sessions(links, rotation):
+    config = ConfigParser(delimiters=("=",), allow_no_value=True, strict=False, interpolation=None)
+    with ACCEL_CONFIG.open() as handle:
+        config.read_file(handle)
+    ppp, dhcp, nd = (config[section] for section in ("ppp", "ipv6-dhcp", "ipv6-nd"))
+    cli = subprocess.check_output(("accel-cmd", "show", "sessions",
+                                   "ifname,calling-sid,sid,uptime-raw,type,state,ip6,ip6-dp"),
+                                  text=True, timeout=5)
+    sessions = {}
+    for line in cli.splitlines():
+        fields = [field.strip() for field in line.split("|")]
+        if len(fields) != 8:
+            continue
+        name, mac, sid, uptime, transport, state, address, prefix = fields
+        if (transport, state) != ("pppoe", "active") or not re.fullmatch(MAC, mac, re.I) or name not in links:
+            continue
+        mac = mac.lower()
+        selected = rotation.get("launches", {}).get("accel|" + sid.lower(), {})
+        if selected.get("client") != mac:
+            selected = {}
+        ipv4 = next((v for v in links[name]["addr_info"] if v["family"] == "inet"), {})
+        ipv6 = next((v for v in links[name]["addr_info"] if v["family"] == "inet6" and v["scope"] == "link"), {})
+        sessions[name] = {
+            "mac": mac, "session": sid, "age": uptime,
+            "ipv4": ipv4.get("address"), "gateway": ipv4.get("local"),
+            "dns": selected.get("dns4"), "peer6": ipv6.get("address"), "gateway6": ipv6.get("local"),
+            "echo": ppp.get("lcp-echo-interval", "0"), "misses": ppp.get("lcp-echo-failure", "0"),
+            "maxconnect": "0", "idle": "0", "native": True,
+            "address6": address, "prefix6": prefix, "dns6": selected.get("dns"),
+            "aftr": dhcp.get("aftr-gw"), "preferred": dhcp.get("pref-lifetime"),
+            "valid": dhcp.get("valid-lifetime"), "ra_mtu": nd.get("AdvLinkMTU"),
         }
     return sessions
 
@@ -246,8 +287,8 @@ def ra_settings():
     return result
 
 
-def print_client(mac, sessions, records, leases, policies, ra, dhcp_options, now, services):
-    print(f"\n{mac}")
+def print_client(mac, sessions, records, leases, policies, ra, dhcp_options, now, services, model=None):
+    print(f"\n{mac}" + (f" · {model}" if model else ""))
     interfaces = {record["iface"] for record in records}
     for name, ppp in sessions:
         interfaces.add(name)
@@ -262,6 +303,11 @@ def print_client(mac, sessions, records, leases, policies, ra, dhcp_options, now
             value = ppp[key]
             if value != "0":
                 print(f"    {label} {duration(value)}")
+        if ppp.get("native") and ppp["address6"]:
+            print(f"  accel-ppp DHCPv6 {name} · IA_NA {ppp['address6']} · IA_PD {ppp['prefix6'] or '未分配'}")
+            print(f"    首选 {duration(ppp['preferred'])} / 有效 {duration(ppp['valid'])}（配置值）"
+                  f" · DNS {ppp['dns6'] or UNKNOWN} · AFTR-Name {ppp['aftr'] or '已禁用'}")
+            print(f"    RA MTU {ppp['ra_mtu'] or UNKNOWN}")
     if leases:
         interfaces.add("wan")
     for name in sorted(interfaces):
@@ -302,13 +348,110 @@ def print_client(mac, sessions, records, leases, policies, ra, dhcp_options, now
             print(f"    地址池租期 {duration(lease)} · T1 约 {duration(t1)} / T2 约 {duration(t2)}（基于配置估算）")
 
 
+def session_uptime(age):
+    days, seconds = divmod(int(age), 86400)
+    hours, seconds = divmod(seconds, 3600)
+    minutes, seconds = divmod(seconds, 60)
+    clock = f"{hours:02}:{minutes:02}:{seconds:02}"
+    return f"{days}.{clock}" if days else clock
+
+
+def normalize_model(label):
+    if not isinstance(label, str):
+        raise ValueError("型号必须是文本")
+    label = label.strip()
+    if not label or len(label) > 64 or "|" in label or not label.isprintable():
+        raise ValueError("型号须为 1–64 个可打印字符，且不能包含 |")
+    return label
+
+
+def read_models(path):
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    if not isinstance(data, dict) or any(not re.fullmatch(MAC, mac, re.I) for mac in data):
+        raise ValueError("型号记录应以 MAC 为键")
+    return {mac.lower(): normalize_model(label) for mac, label in data.items()}
+
+
+def resolve_models(host_uniq, vendor_classes, leases):
+    dhcp_models = dict(vendor_classes)
+    for mac, items in leases.items():
+        for _, hostname, _, _ in items:
+            if hostname in ("", "*", "-"):
+                continue
+            try:
+                dhcp_models[mac] = normalize_model(hostname)
+            except ValueError:
+                continue
+            break
+    return {**vendor_classes, **host_uniq}, dhcp_models
+
+
+def visible_leases(sessions, dibbler, leases):
+    if sessions:
+        active_interfaces = {name for name, _ in sessions}
+        return [record for record in dibbler if record["iface"] in active_interfaces], ()
+    return dibbler, leases
+
+
+def client_rows(clients, grouped, dibbler, leases, ppp_models, dhcp_models):
+    dial_rows, lease_rows = [], []
+
+    def addresses(bindings, label):
+        return ", ".join(dict.fromkeys(record["address"].split("（", 1)[0]
+                                       for record in bindings if record["label"] == label))
+
+    for mac in clients:
+        sessions = grouped.get(mac, ())
+        records, dhcpv4 = visible_leases(sessions, dibbler.get(mac, ()), leases.get(mac, ()))
+        by_interface = defaultdict(list)
+        for record in records:
+            by_interface[record["iface"]].append(record)
+        for name, ppp in sessions:
+            bindings = [record for record in by_interface.pop(name, ()) if record["remaining"] != 0]
+            dial_rows.append((name, ppp_models.get(mac), mac, ppp["session"], ppp["ipv4"],
+                              ppp.get("address6") or addresses(bindings, "IA_NA"),
+                              ppp.get("prefix6") or addresses(bindings, "IA_PD"),
+                              "pppoe", "active", session_uptime(ppp["age"])))
+
+        ipv4 = ", ".join(dict.fromkeys(lease[0] for lease in dhcpv4))
+        if ipv4:
+            by_interface.setdefault("wan", [])
+        for name, bindings in sorted(by_interface.items()):
+            v4 = ipv4 if name == "wan" else ""
+            current = [record for record in bindings if record["remaining"] != 0]
+            protocols = "dhcp4+6" if v4 and bindings else ("dhcp4" if v4 else "dhcp6")
+            lease_rows.append((name, dhcp_models.get(mac), mac, None, v4, addresses(current or bindings, "IA_NA"),
+                               addresses(current or bindings, "IA_PD"), protocols,
+                               "lease" if v4 or current else "expired", None))
+    order = itemgetter(0, 2)
+    return sorted(dial_rows, key=order) + sorted(lease_rows, key=order)
+
+
+def print_client_table(rows):
+    columns = ("ifname", "model", "mac", "sid", "ip", "ip6", "ip6-dp", "type", "state", "uptime")
+    cells = [columns, *(tuple(str(cell) if cell else "-" for cell in row) for row in rows)]
+
+    def width(text):
+        return sum(2 if east_asian_width(char) in ("F", "W") else 1
+                   for char in text if not combining(char))
+
+    widths = [max(map(width, column)) for column in zip(*cells)]
+    print(" " + " | ".join(label + " " * (size - width(label)) for label, size in zip(columns, widths)))
+    print("+".join("-" * (size + 2) for size in widths))
+    for row in cells[1:]:
+        print(" " + " | ".join(cell + " " * (size - width(cell)) for cell, size in zip(row, widths)))
+
+
 def report(argv, processes):
     parser = argparse.ArgumentParser(prog="ipv6 clients", description="按 MAC 查看当前拨号和 DHCP 租约。")
     parser.add_argument("mac", nargs="?", type=str.lower, help="可选，按完整 MAC 筛选")
+    parser.add_argument("--detail", action="store_true", help="按客户端展开 DNS、RA 和租约时间等详情")
     args = parser.parse_args(argv)
     if args.mac and not re.fullmatch(MAC, args.mac):
         parser.error("MAC 格式应为 aa:bb:cc:dd:ee:ff")
-
     now, monotonic = time.time(), time.monotonic()
     links = {x["ifname"]: x for x in ip_json("addr", "show")}
     neighbours = {
@@ -325,7 +468,10 @@ def report(argv, processes):
     except (OSError, ValueError):
         rotation = {}
         warnings.append("未读到 DNS 轮换记录，部分 PPPoE DNS 可能显示未知")
-    sessions = ppp_sessions(links, rotation, monotonic)
+    if ACCEL_CONFIG.exists():
+        sessions = accel_sessions(links, rotation) if processes("accel-pppd") else {}
+    else:
+        sessions = ppp_sessions(links, rotation, monotonic)
     grouped = defaultdict(list)
     for name, session in sorted(sessions.items()):
         grouped[session["mac"]].append((name, session))
@@ -339,21 +485,36 @@ def report(argv, processes):
     except (OSError, ValueError) as error:
         leases, dhcp_options = {}, {}
         warnings.append(f"无法读取 dnsmasq 租约：{error}")
-    try:
-        ra = ra_settings()
-    except (OSError, ValueError) as error:
-        ra = {}
-        warnings.append(f"无法读取 radvd 配置：{error}")
+    observed = {}
+    for path, source in ((HOST_UNIQ_DB, "PPPoE Host-Uniq"), (VENDOR_DB, "DHCPv6 Vendor Class")):
+        try:
+            observed[path] = read_models(path)
+        except (OSError, ValueError) as error:
+            observed[path] = {}
+            warnings.append(f"无法读取 {source}：{error}")
+    ppp_models, dhcp_models = resolve_models(observed[HOST_UNIQ_DB], observed[VENDOR_DB], leases)
+    if args.detail:
+        try:
+            ra = ra_settings()
+        except (OSError, ValueError) as error:
+            ra = {}
+            warnings.append(f"无法读取 radvd 配置：{error}")
 
     clients = sorted(set(grouped) | set(dibbler) | set(leases))
     if args.mac:
         clients = [mac for mac in clients if mac == args.mac]
-    print(f"ipv6 clients · {len(clients)} 个客户端 · {clock_label(now)}（北京时间）")
+    if args.detail:
+        print(f"ipv6 clients · {len(clients)} 个客户端 · {clock_label(now)}（北京时间）")
     for warning in warnings:
         print("提示  " + warning)
-    for mac in clients:
-        print_client(mac, grouped.get(mac, []), dibbler.get(mac, []), leases.get(mac, []),
-                     policies, ra, dhcp_options, now, services)
+    if args.detail:
+        for mac in clients:
+            sessions = grouped.get(mac, ())
+            records, dhcpv4 = visible_leases(sessions, dibbler.get(mac, ()), leases.get(mac, ()))
+            model = ppp_models.get(mac) if sessions else dhcp_models.get(mac)
+            print_client(mac, sessions, records, dhcpv4, policies, ra, dhcp_options, now, services, model)
+    else:
+        print_client_table(client_rows(clients, grouped, dibbler, leases, ppp_models, dhcp_models))
     if not clients:
         print("未找到匹配的拨号会话或租约。")
     return int(bool(args.mac and not clients))

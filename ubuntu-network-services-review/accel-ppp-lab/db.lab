@@ -1,0 +1,7 @@
+$TTL 60
+@ IN SOA ns.lab.test. admin.lab.test. ( 2026112101 60 30 3600 60 )
+  IN NS ns.lab.test.
+ns IN A 198.18.250.53
+ns IN AAAA fd42:250:53::1
+probe IN A 198.18.250.1
+probe IN AAAA fd42:250::1

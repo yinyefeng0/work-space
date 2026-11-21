@@ -1,6 +1,8 @@
 # Ubuntu 拨号服务控制
 
-Ubuntu 宿主机 `192.168.250.20` 和 `ubuntu22` 容器都已安装 `/usr/local/bin/ipv6`。在任一端的 Ubuntu 终端、任意目录均可运行。宿主机命令通过 Docker 调用容器内同一份控制程序。
+Ubuntu 宿主机 `192.168.250.20` 和现网容器 `accel-ppp-lab` 都已安装 `/usr/local/bin/ipv6`。在任一端的 Ubuntu 终端、任意目录均可运行。宿主机命令和 Dibbler 自动检查统一读取 `/etc/default/ipv6-service-control` 中的 `IPV6_CONTROL_CONTAINER`，通过 Docker 调用该容器内的控制程序。
+
+现网的 `ipv6 pppoe` 管理 `accel-pppd`。`ipv6 clients` 从 accel-ppp 查询 PPP 会话和 DHCPv6 分配，结合 DNS 轮换记录显示 Option 23 和 AFTR-Name。Dibbler 自动检查只核对物理 `wan`，PPPoE 接口的 DHCPv6 和 RA 由 accel-ppp 管理。
 
 ```bash
 ipv6 all status
@@ -16,10 +18,17 @@ ipv6 -h
 ```bash
 ipv6 clients
 ipv6 clients 12:ff:00:cb:92:8b
+ipv6 clients 12:ff:00:cb:92:8b --detail
 ipv6 clients --help
 ```
 
-查询按 MAC 合并 PPPoE 会话及 DHCPv4、DHCPv6 租约，在宿主机和容器内均可执行。MAC 筛选接受大写和小写，时间按北京时间显示。
+查询在宿主机和容器内均可执行。默认显示与 `accel-cmd show sessions` 类似的表格，第二列 `model` 显示样机型号，其余列为接口、MAC、会话 ID、IPv4、IPv6、PD、类型、状态和连接时长。同一 WAN MAC 有活动 PPPoE 会话时，表格及详情只显示该接入和对应的租约，旧 WAN 租约在 DHCP 服务端按正常周期到期。`lease` 表示有租约记录，无法据此判断设备是否在线。MAC 筛选接受大写和小写。
+
+PPPoE 行优先显示从客户端 Host-Uniq 提取的型号。DHCP 行优先显示当前 DHCPv4 租约里的主机名。没有首选字段时，两类行都改用 DHCPv6 Option 16 上报的 Vendor Class；仍无记录则显示 `-`。Host-Uniq 符合已验证的样机格式时，按样机上报的型号字段显示。Vendor Class 可能只写厂家，显示该字段时保留样机原文。
+
+运行 `install_remote.py --update-cli --model-capture` 可升级查询工具并启用宿主机的 `ipv6-dhcpv6-models.service`。服务被动接收物理 `wan` 上的 PPPoE PADI/PADR 和物理 `wan`、PPP 接口上的 DHCPv6 客户端请求，仅保存按 MAC 关联的型号文本和 Vendor Class。已经在线的 PPPoE 样机在下次拨号时更新 Host-Uniq 记录。采集结果随容器配置包导出。
+
+加 `--detail` 可按 MAC 展开会话与租约，查看 DNS、RA、AFTR-Name 和到期时间等详细信息。日期和时间按北京时间显示。
 
 | 服务 | 显示的信息 |
 | --- | --- |
@@ -67,12 +76,14 @@ ipv6 dnsmasq restart
 - `ipv6-host` 为宿主机入口，调用容器内的控制程序。
 - `ipv6_clients.py` 读取客户端会话、租约和服务配置。
 - `watch-dibbler` 和 `ipv6-dibbler-watch.service` 为宿主机的自动检查入口与 systemd 服务。
-- `install_remote.py` 安装两个入口并接入已有 PPP 同步钩子，复用工作区的 SSH 辅助模块。运行时交互输入 SSH 密码，或用临时环境变量 `TASK_SSH_PASSWORD`。
-- `install_remote.py --update-cli` 更新容器内 CLI。此次增加 dnsmasq 前的版本备份在容器内的 `/var/backups/ipv6-service-control/20261119-103102/ipv6`。
+- `install_remote.py` 默认安装到 `accel-ppp-lab` 并切换宿主机入口和 Dibbler 检查目标，也可用 `--container` 指定目标。用 `--container-only` 可只安装容器端。运行时交互输入 SSH 密码，或用临时环境变量 `TASK_SSH_PASSWORD`。
+- `install_remote.py --update-cli` 只更新目标容器内的 CLI 和客户端查询模块。安装时打印实际备份位置，宿主机入口备份在其 `host/` 子目录。
 - 接入 AFTR-Name 联动前的 CLI 备份为容器内的 `/var/backups/ipv6-service-control/20261119-104522/ipv6`。
 - 容器内原 PPP 同步脚本备份位于 `/var/backups/ipv6-service-control/20261119-102218/ppp-dibbler-sync.sh`。
 
-如需仅回退 BIND9 和 AFTR 的状态显示，从宿主机恢复本次更新前的 CLI。
+以下历史回退命令中的备份位于旧容器 `ubuntu22`，适用于恢复到旧容器之后。现网工具如需重新部署，直接运行 `install_remote.py`。
+
+如需仅回退 BIND9 和 AFTR 的状态显示，从宿主机恢复当时更新前的 CLI。
 
 ```bash
 sudo docker exec --user 0 ubuntu22 flock -w 45 -o /run/ppp-ipv6-dibbler.lock sh -ec '

@@ -122,10 +122,19 @@ def session_identity(iface, expected_index, link_local):
 def main():
     if fcntl is None:
         raise RuntimeError('the runtime requires Linux flock')
+    accel = len(sys.argv) == 5 and sys.argv[1] == '--accel'
     ipcp = len(sys.argv) == 4 and sys.argv[1] == '--ipcp'
-    if not ipcp and os.environ.get('PPP_DIBBLER_SYNC_LOCKED') != '1':
+    if not (accel or ipcp) and os.environ.get('PPP_DIBBLER_SYNC_LOCKED') != '1':
         raise RuntimeError('must be invoked by ppp-dibbler-sync.sh under its lock')
-    if ipcp:
+    if accel:
+        iface, client, sid = sys.argv[2:]
+        if not (re.fullmatch(r'ppp[0-9]+', iface)
+                and re.fullmatch(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}', client.lower())
+                and re.fullmatch(r'[0-9a-fA-F]{16}', sid)):
+            raise ValueError('invalid accel-ppp session identity')
+        client = client.lower()
+        launch = 'accel|' + sid.lower()
+    elif ipcp:
         pid, iface = sys.argv[2:]
         if not re.fullmatch(r'ppp[0-9]+', iface):
             raise ValueError('invalid PPP interface')
@@ -138,16 +147,19 @@ def main():
     with open(LOCK, 'a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         state = json.loads(STATE.read_text()) if STATE.exists() else {'version': 2}
-        if ipcp:
+        if accel or ipcp:
             record, changed = reserve(state, iface, launch, client)
             output = record['dns4'].replace(',', '')
+            if accel:
+                output += ' ' + record['dns'].replace(',', '')
         else:
             output, changed = select(state, iface, token, client, launch)
         if changed:
             atomic_write(STATE, state)
             with HISTORY.open('a') as handle:
                 handle.write(json.dumps(dict(state['sessions'][iface], iface=iface,
-                                             event='ipcp-select' if ipcp else 'ipv6-sync'), sort_keys=True) + '\n')
+                                             event='accel-select' if accel else ('ipcp-select' if ipcp else 'ipv6-sync')),
+                                        sort_keys=True) + '\n')
     print(output)
 
 

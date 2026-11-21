@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+IPV6_CONTROL_CONTAINER=accel-ppp-lab
+if [[ -r /etc/default/ipv6-service-control ]]; then
+    . /etc/default/ipv6-service-control
+fi
+test "$(/usr/bin/docker inspect --format '{{.State.Running}} {{.HostConfig.NetworkMode}}' "$IPV6_CONTROL_CONTAINER")" = "true host"
+/usr/bin/tcpdump --immediate-mode -i any -y LINUX_SLL2 -Q in -p -U -s 4096 -w - \
+    '(ether proto 0x8863 and (link[21] = 0x09 or link[21] = 0x19)) or (ip6 and udp src port 546 and dst port 547)' |
+    /usr/bin/docker exec -i --user 0 "$IPV6_CONTROL_CONTAINER" \
+        /usr/bin/python3 -B /usr/local/lib/ipv6-service-control/dhcpv6_models.py

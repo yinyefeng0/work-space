@@ -1,0 +1,9 @@
+*
+!Dockerfile
+!accel-ppp-1.14.0.tar.gz
+!accel-ppp.conf
+!named.conf
+!db.lab
+!dnsmasq.conf
+!entrypoint.sh
+!healthcheck.sh

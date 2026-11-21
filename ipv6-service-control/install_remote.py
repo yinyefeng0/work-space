@@ -3,7 +3,7 @@
 import argparse
 import datetime
 import hashlib
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shlex
 import sys
@@ -17,6 +17,7 @@ HOOK = "/etc/ppp/ppp-dibbler-sync.sh"
 MARK = "# IPV6_SERVICE_CONTROL=1"
 CONTAINER_CLI = "/usr/local/bin/ipv6"
 CLIENT_MODULE = "/usr/local/lib/ipv6-service-control/ipv6_clients.py"
+CAPTURE_MODULE = "/usr/local/lib/ipv6-service-control/dhcpv6_models.py"
 
 
 def replace_once(source, old, new):
@@ -139,13 +140,17 @@ strip_dynamic_blocks() {""")
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--container", default="ubuntu22")
+    parser.add_argument("--container", default="accel-ppp-lab")
     parser.add_argument("--container-only", action="store_true")
     parser.add_argument("--update-cli", action="store_true",
                         help="update only the installed container CLI and back up the previous version")
+    parser.add_argument("--model-capture", action="store_true",
+                        help="enable passive PPPoE Host-Uniq and DHCPv6 Vendor Class collection")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", args.container):
         parser.error("invalid container name")
+    if args.container_only and args.model_capture:
+        parser.error("--model-capture requires host installation")
     client = connect()
     box = args.container
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -161,32 +166,75 @@ def main():
                 with sftp.open(stage + "/" + name, "wb") as handle:
                     handle.write(content.replace(b"\r\n", b"\n"))
 
-    cli_files = {name: (ROOT / name).read_bytes() for name in ("ipv6", "ipv6_clients.py")}
+    cli_files = {name: (ROOT / name).read_bytes() for name in ("ipv6", "ipv6_clients.py", "dhcpv6_models.py")}
+    cli_staging = " ".join(f"{stage}-{name}" for name in cli_files)
     install_cli = f"""
-/usr/bin/python3 -B -c 'import ast,sys; ast.parse(open(sys.argv[1], encoding="utf-8").read())' {stage}-ipv6_clients.py
+/usr/bin/python3 -B -c 'import ast,sys; [ast.parse(open(p, encoding="utf-8").read()) for p in sys.argv[1:]]' {cli_staging}
 install -d -m 0755 {Path(CLIENT_MODULE).parent.as_posix()}
 if [ -e {CLIENT_MODULE} ]; then cp -a {CLIENT_MODULE} {backup}/; fi
+if [ -e {CAPTURE_MODULE} ]; then cp -a {CAPTURE_MODULE} {backup}/; fi
 install -m 0644 {stage}-ipv6_clients.py {CLIENT_MODULE}.new
 mv -f {CLIENT_MODULE}.new {CLIENT_MODULE}
+install -m 0644 {stage}-dhcpv6_models.py {CAPTURE_MODULE}.new
+mv -f {CAPTURE_MODULE}.new {CAPTURE_MODULE}
 install -m 0755 {stage}-ipv6 {CONTAINER_CLI}.new
 mv -f {CONTAINER_CLI}.new {CONTAINER_CLI}
 """
 
-    def install_watch():
-        if args.container_only or box != "ubuntu22":
-            return
-        with client.open_sftp() as sftp:
-            for name in ("watch-dibbler", "ipv6-dibbler-watch.service"):
-                with sftp.open(stage + "/" + name, "wb") as handle:
-                    handle.write((ROOT / name).read_bytes().replace(b"\r\n", b"\n"))
+    host_files = {
+        "ipv6-host": (CONTAINER_CLI, "0755"),
+        "watch-dibbler": ("/usr/local/sbin/ipv6-watch-dibbler", "0755"),
+        "ipv6-dibbler-watch.service": ("/etc/systemd/system/ipv6-dibbler-watch.service", "0644"),
+        "container-target": ("/etc/default/ipv6-service-control", "0644"),
+    }
+
+    def install_host():
+        payload = {name: (ROOT / name).read_bytes() for name in host_files if name != "container-target"}
+        payload["container-target"] = f"IPV6_CONTROL_CONTAINER={box}\n".encode()
+        upload_files(payload)
+        changes = []
+        for source, (destination, mode) in host_files.items():
+            filename = PurePosixPath(destination).name
+            changes.append(f"""
+if [ -e {destination} ]; then cp -a {destination} {backup}/host/{filename}; fi
+install -m {mode} {stage}/{source} {destination}.ipv6-new
+mv -f {destination}.ipv6-new {destination}
+""")
         run(client, f"""
 set -eu
+sh -n {stage}/ipv6-host
 sh -n {stage}/watch-dibbler
-install -m 0755 {stage}/watch-dibbler /usr/local/sbin/ipv6-watch-dibbler
-install -m 0644 {stage}/ipv6-dibbler-watch.service /etc/systemd/system/ipv6-dibbler-watch.service
+install -d -m 0700 {backup}/host
+{''.join(changes)}
 systemctl daemon-reload
-systemctl enable --now ipv6-dibbler-watch.service
+systemctl enable ipv6-dibbler-watch.service
+systemctl restart ipv6-dibbler-watch.service
 """)
+        print(f"宿主机备份目录  {backup}/host")
+
+    def install_model_capture():
+        watcher = "watch-dhcpv6-models"
+        unit = "ipv6-dhcpv6-models.service"
+        upload_files({name: (ROOT / name).read_bytes() for name in (watcher, unit)})
+        run(client, f"""
+set -eu
+test -x /usr/bin/tcpdump
+test "$(docker inspect --format '{{{{.HostConfig.NetworkMode}}}}' {box})" = host
+IPV6_CONTROL_CONTAINER=accel-ppp-lab
+if [ -r /etc/default/ipv6-service-control ]; then . /etc/default/ipv6-service-control; fi
+test "$IPV6_CONTROL_CONTAINER" = {box}
+bash -n {stage}/{watcher}
+install -d -m 0700 {backup}/host
+for old in /usr/local/sbin/ipv6-{watcher} /etc/systemd/system/{unit}; do
+    if [ -e "$old" ]; then cp -a "$old" {backup}/host/; fi
+done
+install -m 0755 {stage}/{watcher} /usr/local/sbin/ipv6-{watcher}
+install -m 0644 {stage}/{unit} /etc/systemd/system/{unit}
+systemctl daemon-reload
+systemctl enable {unit}
+systemctl restart {unit}
+""")
+        print("已启用宿主机 PPPoE Host-Uniq 和 DHCPv6 Vendor Class 采集")
 
     try:
         if args.update_cli:
@@ -197,7 +245,7 @@ systemctl enable --now ipv6-dibbler-watch.service
             implementation = f"""
 set -eu
 test -x {CONTAINER_CLI}
-trap 'rm -f {stage}-ipv6 {stage}-ipv6_clients.py' EXIT
+trap 'rm -f {cli_staging}' EXIT
 /usr/bin/python3 {stage}-ipv6 --help
 install -d -m 0700 {backup}
 cp -a {CONTAINER_CLI} {backup}/ipv6
@@ -205,40 +253,44 @@ cp -a {CONTAINER_CLI} {backup}/ipv6
 """
             print(shell("flock -w 45 -o /run/ppp-ipv6-dibbler.lock sh -c " + shlex.quote(implementation)))
             print(f"容器备份目录  {backup}")
-            install_watch()
+            if args.model_capture:
+                install_model_capture()
             return
 
         old = run(client, f"docker exec --user 0 {box} cat {HOOK}")
         new = integrate(old)
         digest = hashlib.sha256(old.encode()).hexdigest()
         run(client, "install -d -m 0700 " + stage)
-        upload_files(dict(cli_files, hook=new.encode(), **{"ipv6-host": (ROOT / "ipv6-host").read_bytes()}))
+        upload_files(dict(cli_files, hook=new.encode()))
         for name in (*cli_files, "hook"):
             run(client, f"docker cp {stage}/{name} {box}:{stage}-{name}")
         shell(f"sh -n {stage}-hook && /usr/bin/python3 {stage}-ipv6 --help >/dev/null")
-        if not args.container_only:
-            run(client, f"sh -n {stage}/ipv6-host && test ! -e {CONTAINER_CLI}")
-        implementation = f"""
-set -eu
-test "$(sha256sum {HOOK} | cut -d ' ' -f1)" = {digest}
-test ! -e {CONTAINER_CLI}
-install -d -m 0700 {backup}
-cp -a {HOOK} {backup}/ppp-dibbler-sync.sh
-{install_cli}
+        update_hook = "" if new == old else f"""
 install -m 0755 {stage}-hook {HOOK}.ipv6-new
 mv -f {HOOK}.ipv6-new {HOOK}
-rm -f {stage}-ipv6 {stage}-ipv6_clients.py {stage}-hook
+"""
+        implementation = f"""
+set -eu
+trap 'rm -f {cli_staging} {stage}-hook' EXIT
+test "$(sha256sum {HOOK} | cut -d ' ' -f1)" = {digest}
+install -d -m 0700 {backup}
+if [ -e {CONTAINER_CLI} ]; then cp -a {CONTAINER_CLI} {backup}/ipv6; fi
+cp -a {HOOK} {backup}/ppp-dibbler-sync.sh
+{install_cli}
+{update_hook}
 """
         shell("flock -w 45 -o /run/ppp-ipv6-dibbler.lock sh -c " + shlex.quote(implementation))
         if not args.container_only:
-            run(client, f"install -m 0755 {stage}/ipv6-host {CONTAINER_CLI}")
-        install_watch()
+            install_host()
+        if args.model_capture:
+            install_model_capture()
         print(f"容器备份目录  {backup}")
         print(run(client, f"docker exec {box} {CONTAINER_CLI} --help"))
     finally:
         try:
-            run(client, f"rm -f {stage}/ipv6 {stage}/ipv6_clients.py {stage}/ipv6-host {stage}/hook "
-                        f"{stage}/watch-dibbler {stage}/ipv6-dibbler-watch.service; "
+            run(client, f"rm -f {stage}/ipv6 {stage}/ipv6_clients.py {stage}/dhcpv6_models.py {stage}/ipv6-host {stage}/hook "
+                        f"{stage}/watch-dibbler {stage}/ipv6-dibbler-watch.service {stage}/container-target; "
+                        f"rm -f {stage}/watch-dhcpv6-models {stage}/ipv6-dhcpv6-models.service; "
                         f"rmdir {stage} 2>/dev/null || true")
         finally:
             client.close()
