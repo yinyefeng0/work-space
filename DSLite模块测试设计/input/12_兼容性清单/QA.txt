@@ -1,7 +1,0 @@
-Q：多台样机同时拨号dslite，每台样机对应一个公网IPv4地址还是多台样机对应一个公网IPv4地址？
-A：取决于AFTR server的配置；
-测试环境下，默认配置公网ip pool里面只有一个ip地址30.0.0.40，实际可以配置多个地址；DSLite技术本就是为应对IPv4枯竭而生，实际运营商环境下，是多台样机对应一个公网IPv4地址，可以IP复用。
-
-Q：样机dslite拨号，开启VPN server，能不能在wan侧用IPv4的VPN Client进行连接？
-A：一般不允许，以wireguard vpn为例，即使填写了VPN server的地址和端口：30.0.0.40:1197，但是AFTR server的NAT44动态映射表中并没有对应条目，没有办法完成IP和端口的映射；
-特殊情况：在AFTR server中手动添加静态映射条目。
