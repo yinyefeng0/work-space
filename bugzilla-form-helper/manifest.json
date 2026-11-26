@@ -1,12 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Bugzilla 表单助手",
-  "version": "1.0.0",
-  "description": "自动保存 Bugzilla 表单配置，选择最新固件并一键填写。",
+  "version": "1.1.2",
+  "description": "在 Bugzilla 新建页面自动显示助手，保存表单配置并一键填写。",
   "minimum_chrome_version": "106",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "action": {
-    "default_title": "Bugzilla 表单助手",
-    "default_popup": "popup.html"
-  }
+  "permissions": ["storage"],
+  "content_scripts": [
+    {
+      "matches": ["https://bugzilla.tp-link.com/enter_bug.cgi*"],
+      "js": ["bugzilla-page.js", "panel-view.js", "panel.js"],
+      "run_at": "document_idle"
+    }
+  ]
 }
