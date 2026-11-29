@@ -10,3 +10,6 @@ uploads/
 .env
 phpinfo.php
 .local-files/
+
+/windows-http/data/
+/windows-http/runtime/
