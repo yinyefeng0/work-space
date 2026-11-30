@@ -1,0 +1,675 @@
+{
+    "srp": {
+        "dt": "XDSLMODEMROUTER",
+        "dhv": "1.0",
+        "di": "FF82BCFBCB25C59E316583CA09DB3009C9AB6800",
+        "dfv": "0.5.0 3.3.0 v614c.0 Build 261124 Rel.65399n_Beta",
+        "oemId": "A6FA5E199581D58DB042BE2A679A1CEC",
+        "dm": "TP-LinkBox 7",
+        "dcg": "router"
+    },
+    "rt": 1796027703315,
+    "el": [
+        {
+            "eid": "qos_info",
+            "ct": 1796027692,
+            "ep": {
+                "ipqse": 0,
+                "qse": 0
+            }
+        },
+        {
+            "eid": "management_info",
+            "ct": 1796027692,
+            "ep": {
+                "lwm": {
+                    "ss": 0,
+                    "hhs": 1,
+                    "hs": 1,
+                    "us": 1,
+                    "ts": 0
+                },
+                "rwm": {
+                    "ss": 0,
+                    "hhs": 0,
+                    "sas": 0,
+                    "hs": 0,
+                    "ts": 0
+                },
+                "uaps": [
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "qs",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "int",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "lan",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "wl",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "adv",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "multi",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "ddos",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "alg",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "vs",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "pt",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "dmz",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "upnp",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "softup",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "bnr",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 12,
+                        "ea": 1,
+                        "n": "account",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "cwmp",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "admin",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "mode",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "pm",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "macclone",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "sessionid",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "iptvqos",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "voipqos",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "landns",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 1,
+                        "ea": 0,
+                        "n": "pppoedomain",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "guest",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "snmp",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "logcenter",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "tr369",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "wps",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "wlskd",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "stat",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "mesh",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "usb3g",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "cloud",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "voip",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "qos",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "sec",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "sys",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "voicenum",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "staticroute",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "rip",
+                        "ra": 0
+                    },
+                    {
+                        "vl": 2,
+                        "ea": 1,
+                        "n": "about",
+                        "ra": 0
+                    }
+                ]
+            }
+        },
+        {
+            "eid": "access_info",
+            "ct": 1796027692,
+            "ep": {
+                "bt": "",
+                "at": "VDSL",
+                "internet_info": {
+                    "v6c": 1,
+                    "v4c": 1,
+                    "nup": 4104,
+                    "ndn": 2674,
+                    "v6l": [
+                        "1",
+                        "0",
+                        "0"
+                    ],
+                    "v4l": [
+                        "1",
+                        "0",
+                        "0"
+                    ]
+                }
+            }
+        },
+        {
+            "eid": "system_info",
+            "ct": 1796027692,
+            "ep": {
+                "reboot_schedule_info": {
+                    "rss": 0
+                },
+                "log_center": {
+                    "lc_rls": 0,
+                    "lca": 0,
+                    "lcs": 86400
+                },
+                "led_info": {
+                    "ls": 1,
+                    "lnms": 0
+                },
+                "third_party_services_info": {
+                    "tps": 1
+                }
+            }
+        },
+        {
+            "eid": "cloud_info",
+            "ct": 1796027692,
+            "ep": {
+                "cloud_account": {
+                    "tca": 1
+                },
+                "auto_fw": {
+                    "ase": 1,
+                    "ate": 4,
+                    "atb": 3
+                }
+            }
+        },
+        {
+            "eid": "advanced_info",
+            "ct": 1796027692,
+            "ep": {
+                "vpn": {
+                    "vsp": 0,
+                    "vso": 0,
+                    "vct": "none",
+                    "vce": 0,
+                    "vsw": 0,
+                    "vsi": 0
+                }
+            }
+        },
+        {
+            "eid": "security_info",
+            "ct": 1796027692,
+            "ep": {
+                "dos_protection": {
+                    "dps": 0
+                },
+                "ip_mac_binding": {
+                    "mbn": 0,
+                    "mbs": 0
+                },
+                "firewall": {
+                    "v6_sfs": 1,
+                    "v4_sfs": 1
+                },
+                "access_control": {
+                    "acs": 0,
+                    "acm": 1
+                },
+                "service_filtering": {
+                    "sfs": 0,
+                    "sfn": 0
+                }
+            }
+        },
+        {
+            "eid": "ewan_connection_info",
+            "ct": 1796027692,
+            "ep": {
+                "ecl": [
+                    {
+                        "st": "Internet",
+                        "np": "DHCP",
+                        "ns": 1,
+                        "ms": 1500,
+                        "v6ts": 0,
+                        "cn": "423a4d5f311aaddcd8394fc5e67b5c8958e896c5718b1dffbb33b709309b1def",
+                        "fcns": 0,
+                        "cs": 1,
+                        "v6s": 0,
+                        "v4s": 1,
+                        "dgw": 0,
+                        "mc": "defualt",
+                        "vs": 0
+                    }
+                ]
+            }
+        },
+        {
+            "eid": "dsl_connection_info",
+            "ct": 1796027692,
+            "ep": {
+                "dcl": [
+                    {
+                        "st": "Internet",
+                        "np": "PPPoE",
+                        "ns": 1,
+                        "ms": 1480,
+                        "v6ts": 0,
+                        "cn": "a8d15bc85f71a3cfad920277e093f5e67c30be2408258be36ab3dcb83f519e01",
+                        "fcns": 0,
+                        "cs": 0,
+                        "vid": 1000,
+                        "v6s": 1,
+                        "at": "Auto",
+                        "v4s": 1,
+                        "dgw": 0,
+                        "mc": "defualt",
+                        "vs": 1
+                    },
+                    {
+                        "st": "Internet",
+                        "np": "PPPoE",
+                        "ns": 1,
+                        "ms": 1480,
+                        "v6ts": 0,
+                        "cn": "9ed0835d3c351d330a34b633ea36d92d0e435f8e3c65244cc10d2c4a8bf2d5ea",
+                        "fcns": 0,
+                        "cs": 1,
+                        "vid": 7,
+                        "v6s": 1,
+                        "at": "Auto",
+                        "v4s": 1,
+                        "dgw": 1,
+                        "mc": "defualt",
+                        "vs": 1
+                    }
+                ]
+            }
+        },
+        {
+            "eid": "wireless_info",
+            "ct": 1796027692,
+            "ep": {
+                "guest_info": [
+                    {
+                        "iso": 1,
+                        "em": 4,
+                        "en": 0,
+                        "aga": 0,
+                        "band": 0,
+                        "he": 0
+                    },
+                    {
+                        "iso": 1,
+                        "em": 4,
+                        "en": 0,
+                        "aga": 0,
+                        "band": 1,
+                        "he": 0
+                    }
+                ],
+                "iot_info": [
+                    {
+                        "em": 3,
+                        "en": 0,
+                        "band": 0
+                    },
+                    {
+                        "em": 3,
+                        "en": 0,
+                        "band": 1
+                    }
+                ],
+                "mssid2_info": [
+                    {
+                        "iso": 1,
+                        "em": 4,
+                        "en": 0,
+                        "aga": 0,
+                        "band": 0,
+                        "he": 0
+                    },
+                    {
+                        "iso": 1,
+                        "em": 4,
+                        "en": 0,
+                        "aga": 0,
+                        "band": 1,
+                        "he": 0
+                    }
+                ],
+                "mssid1_info": [
+                    {
+                        "iso": 1,
+                        "em": 4,
+                        "en": 0,
+                        "aga": 0,
+                        "band": 0,
+                        "he": 0
+                    },
+                    {
+                        "iso": 1,
+                        "em": 4,
+                        "en": 0,
+                        "aga": 0,
+                        "band": 1,
+                        "he": 0
+                    }
+                ],
+                "radio_info": [
+                    {
+                        "cc": 0,
+                        "rt": 2347,
+                        "iso": 0,
+                        "di": 1,
+                        "bi": 100,
+                        "fr": 0,
+                        "gkup": 0,
+                        "atf": 0,
+                        "sg": 1,
+                        "coe": 0,
+                        "cbw": 0,
+                        "band": 0,
+                        "tp": 2,
+                        "ws": 0
+                    },
+                    {
+                        "cc": 0,
+                        "rt": 2347,
+                        "iso": 0,
+                        "di": 1,
+                        "bi": 100,
+                        "fr": 0,
+                        "gkup": 0,
+                        "atf": 0,
+                        "sg": 1,
+                        "coe": 0,
+                        "cbw": 0,
+                        "band": 1,
+                        "tp": 2,
+                        "ws": 0
+                    }
+                ],
+                "host_info": [
+                    {
+                        "twt": 0,
+                        "st": 7,
+                        "bs": 1,
+                        "bscl": 0,
+                        "em": 4,
+                        "en": 1,
+                        "sl": 12,
+                        "band": 0,
+                        "ofd": 0,
+                        "he": 0
+                    },
+                    {
+                        "twt": 0,
+                        "st": 7,
+                        "bs": 1,
+                        "bscl": 0,
+                        "em": 4,
+                        "en": 1,
+                        "sl": 12,
+                        "band": 1,
+                        "ofd": 0,
+                        "he": 0
+                    }
+                ]
+            }
+        },
+        {
+            "eid": "isp_info",
+            "ct": 1796027692,
+            "ep": {
+                "tr069": {
+                    "cs": 1,
+                    "ii": 300,
+                    "cra": 1,
+                    "tcv": 0,
+                    "idt": 0,
+                    "is": 1,
+                    "stun": 0,
+                    "ltv": 2
+                }
+            }
+        },
+        {
+            "eid": "voip_info",
+            "ct": 1796027693,
+            "ep": {
+                "cw": 0,
+                "siptls": 0,
+                "sip_ipv": 0,
+                "usbvm": 0,
+                "srtp": 0
+            }
+        },
+        {
+            "eid": "usb_info",
+            "ct": 1796027693,
+            "ep": {
+                "usa": 1,
+                "uss": 1,
+                "ud_cm": "AlwaysOn",
+                "ud_dnms": 0,
+                "ud_ct": 2
+            }
+        },
+        {
+            "eid": "dsl_info",
+            "ct": 1796027693,
+            "ep": {
+                "dsl": {
+                    "mode": "VDSL2",
+                    "dcr": 100012,
+                    "usnr": 187,
+                    "ucr": 60015,
+                    "dla": 16,
+                    "dmr": 108029,
+                    "ula": 0,
+                    "umr": 87025,
+                    "dsnr": 103
+                }
+            }
+        },
+        {
+            "eid": "erp_info",
+            "ct": 1796027693,
+            "ep": {
+                "erp_info": {
+                    "erpm": 0,
+                    "erpaws": [
+                        [
+                            2,
+                            2
+                        ],
+                        [
+                            2,
+                            2
+                        ]
+                    ],
+                    "erps": 0
+                }
+            }
+        }
+    ],
+    "cip": "113.95.134.27",
+    "sr": "device",
+    "pclt": "xdslmodemrouter.device"
+}
