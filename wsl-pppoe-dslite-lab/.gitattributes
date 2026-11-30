@@ -1,0 +1,7 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.ps1 text eol=lf
+*.service text eol=lf
+SHA256SUMS text eol=lf
+*.tar.gz binary
+*.deb binary

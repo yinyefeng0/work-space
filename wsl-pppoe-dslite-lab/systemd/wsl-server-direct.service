@@ -1,0 +1,18 @@
+[Unit]
+Description=Static addresses for the WSL server bridge
+After=network.target
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecCondition=/bin/bash -c '/usr/bin/wslinfo --networking-mode | /usr/bin/grep -qx bridged'
+ExecStart=/bin/sh -ec 'if [ ! -e /sys/class/net/wan ]; then /usr/sbin/ip link set dev eth0 down; /usr/sbin/ip link set dev eth0 name wan; fi'
+ExecStart=/usr/sbin/sysctl -qw net.ipv6.conf.wan.accept_ra=0
+ExecStart=/usr/sbin/ip link set dev wan up
+ExecStart=/usr/sbin/ip -4 address replace 20.0.0.20/24 dev wan
+ExecStart=/usr/sbin/ip -6 address replace 2002:1234::1/64 dev wan
+ExecStart=/usr/sbin/modprobe pppoe
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
