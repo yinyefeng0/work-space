@@ -1,0 +1,1 @@
+username(str) domain(str,null) contact(str) received(str) expires(int,null) q(double,null) callid(str) cseq(int) last_modified(str) flags(int) user_agent(str) socket(str)
