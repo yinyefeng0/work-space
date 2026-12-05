@@ -1,0 +1,30 @@
+--- a/aftr.c
++++ b/aftr.c
+@@ -10979,10 +10979,15 @@
+ 				  n->sport, n->nport);
+ 			break;
+ 		}
+-		if (n->timeout && !increased &&
+-		    (seconds + nat_lifetime[4] > n->timeout)) {
+-			n->timeout = seconds + nat_lifetime[4];
+-			nat_heap_decreased(n->heap_index);
++		if (n->timeout && !increased) {
++			/* Outbound UDP traffic refreshes the full mapping lifetime. */
++			time_t lifetime = n->proto == IPUDP
++			    ? n->lifetime : nat_lifetime[4];
++
++			if (seconds + lifetime > n->timeout) {
++				n->timeout = seconds + lifetime;
++				nat_heap_decreased(n->heap_index);
++			}
+ 		}
+ 		if (debuglevel >= 10) {
+ 			sport = (n->sport[0] << 8) | n->sport[1];
+@@ -11049,6 +11054,7 @@
+ 		memcpy(n->sport, buf4 + IPSPORT, 2);
+ 		memcpy(n->dport, buf4 + IPDPORT, 2);
+ 		n->lifetime = nat_lifetime[2];
++		n->timeout = seconds + n->lifetime;
+ 		break;
+ 
+ 	case IPICMP:
