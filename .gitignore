@@ -1,3 +1,5 @@
 validation/
 DSLite模块测试设计/
 .gitignore
+opensips-lab/.*
+docker-images/

@@ -14,7 +14,7 @@
 | IPv6 SIP over TCP | `sip:[2010::1]:5060;transport=tcp` |
 | IPv6 SIP over TLS | `sips:[2010::1]:5061;transport=tls` |
 
-容器使用 host 网络，`30.0.0.10` 来自 `wan` 网卡。基础配置见 [opensips.cfg](opensips.cfg)，账号样例见 [opensipsdb/subscriber](opensipsdb/subscriber)。现网的跨栈媒体修复配置位于容器内 `/etc/opensips/opensips.cfg`，恢复现网功能时应保留该配置和 RTPProxy 设置。
+容器使用 host 网络，`30.0.0.10` 来自 `wan` 网卡。项目的 [opensips.cfg](opensips.cfg) 与容器内实际使用的 `/etc/opensips/opensips.cfg` 已同步，包含跨栈 INVITE 和 UPDATE 的修复。账号样例见 [opensipsdb/subscriber](opensipsdb/subscriber)。
 
 ## 安装和迁移
 
@@ -26,7 +26,7 @@ docker exec ubuntu22 tar -C /usr/local -cf - sbin/opensips lib64/opensips share/
 docker exec accel-ppp-lab-legacy mkdir -p /etc/opensips/opensipsdb /etc/opensips-tls /run/opensips
 ```
 
-将证书和私钥放到 `/etc/opensips-tls/opensips.crt`、`/etc/opensips-tls/opensips.key`，并设置私钥权限为 `600`。使用本项目配置前先检查语法。
+将证书和私钥放到 `/etc/opensips-tls/opensips.crt`、`/etc/opensips-tls/opensips.key`，并设置私钥权限为 `600`。迁移时同时按下文的桥接参数准备 RTPProxy，确认其控制 socket 可用，再启动 OpenSIPS。使用本项目配置前先检查语法。
 
 ```sh
 /usr/local/sbin/opensips -C -f /etc/opensips/opensips.cfg
@@ -108,6 +108,8 @@ SRTP 的密钥和加密方式由终端协商，例如 SDP 中的 `a=crypto` 或 
 | 防火墙来源范围 | `30.0.0.0/24`、`31.0.0.0/24` |
 
 UDP `3478` 由 `TACS.exe` 占用，测试响应没有提供标准 STUN 客户端需要的映射地址。新服务使用 `3479`，原有进程仍在监听 `3478`。从 OpenSIPS 主机和测试 PC 发出真实的 Binding 请求，均收到 `Binding Success` 和正确的 `XOR-MAPPED-ADDRESS`。 [Stuntman 官方文档](https://www.stunprotocol.org/) [STUN 标准 RFC 8489](https://www.rfc-editor.org/rfc/rfc8489.html#section-6.3.2)
+
+需要在这台 Windows PC 上重装时，按 [Windows STUN 部署手册](stun-windows/README.md) 下载并校验 Stuntman、注册 `LabStun` 服务、配置防火墙，再从另一台机器发 Binding 请求验证。服务启动源码也已归档到项目中。
 
 在 `600` 的 PhonerLite 配置档中，打开 **Configuration → Server → STUN Server**，填写 `30.0.0.100:3479`，保存后重新注册。`Proxy/Registrar` 仍使用原来的 OpenSIPS 地址。调试日志中的 STUN 目标应显示 `30.0.0.100:3479`，只填 IP 时会使用默认的 `3478`。 [PhonerLite 配置说明](https://lite.phoner.de/config_en.htm) [PhonerLite 作者关于 STUN 端口的说明](https://forum.phoner.de/cgi-bin/yabb2/YaBB.pl?num=1495698023)
 
